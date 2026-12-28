@@ -12,7 +12,7 @@ canvas{display:block;width:100%;height:auto;cursor:crosshair;image-rendering:pix
 #msg{background:#000;border-top:1px solid #0000AA;border-bottom:1px solid #0000AA;padding:8px 12px;height:124px;overflow:hidden;color:#55FFFF;font-family:'Courier New',monospace;font-weight:bold;font-size:17px;line-height:1.6;cursor:text}
 #bot{background:#000044;display:flex;align-items:stretch;border-top:1px solid #5555FF;flex-wrap:wrap;user-select:none;-webkit-user-select:none;}
 .vb{background:transparent;color:#AAAAAA;border:none;border-right:1px solid #334;padding:24px 8px;font:21px 'Courier New',monospace;text-transform:uppercase;letter-spacing:0px;cursor:pointer}
-.vb.on{color:#FFFF55;background:#000088}.vb:hover:not(.on){color:#fff}
+.vb.on{color:#FFFF55;background:#000088;box-shadow:inset 0 0 0 3px #FFFF55}.vb:hover:not(.on){color:#fff}
 .sb{background:#000088;color:#FFFF55;border:none;border-right:1px solid #5555FF;padding:24px 14px;font:21px 'Courier New',monospace;text-transform:uppercase;letter-spacing:1px;cursor:pointer}
 .sb:hover{color:#fff;background:#0000BB}
 #sep{width:1px;background:#5555FF}
@@ -25,13 +25,13 @@ canvas{display:block;width:100%;height:auto;cursor:crosshair;image-rendering:pix
 <canvas id="c" width="640" height="400"></canvas>
 <div style="position:relative;"><div id="msg"></div><div id="msgclick" onclick="if(G._msgPaging){msgContinue();}" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer;z-index:10;"></div></div>
 <div id="bot">
-<button class="vb on" data-v="walk">Walk</button>
 <button class="vb" data-v="look">Look</button>
-<button class="vb" data-v="use">Use</button>
+<button class="vb on" data-v="use">Use</button>
 <button class="sb" id="btnPump" style="display:none">Pump</button>
 <button class="sb" id="btnJump" style="display:none">Jump</button>
 <div id="sep"></div>
 <div id="inv" style="flex:1;min-width:0;"></div>
+<button class="sb" id="btnGame" style="border-right:none;border-left:1px solid #5555FF">Game</button>
 </div>
 </div>
 <div id="pageoverlay" onclick="msgContinue()" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:9999;cursor:pointer;"></div>
@@ -90,9 +90,10 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v1.70';
+const VERSION='v1.82';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
+  GM.title=title;                                    // what a saved game is called
   f(C.nv,0,0,320,11);tx('SCORE:'+G.score,3,8,C.yw,11);
   ct.font='bold 11px monospace';const w=ct.measureText(title).width;
   tx(title,Math.round(160-w/2),8,C.wh,11);tx(VERSION,274,8,C.lg,11);
@@ -100,11 +101,13 @@ function hud(title){
 // Scoring registry. Every point in the game goes through award()/awardOnce()
 // so the end-of-chapter screen can group by quest and label MAIN/SIDE.
 const QUESTS={
+  pod:     ['The Escape Pod',        'MAIN STORYLINE QUEST'],
   robodog: ['Robodog Puzzle',        'MAIN STORYLINE QUEST'],
   berries: ['Berry Bush Puzzle',     'MAIN STORYLINE QUEST'],
   spider:  ["Spider's Lair Puzzle",  'MAIN STORYLINE QUEST'],
   mecha:   ['Mechalobster Battle',   'MAIN STORYLINE QUEST'],
   vyr:     ['Vyr Prince Puzzle',     'MAIN STORYLINE QUEST'],
+  door:    ['The Ancient Door',      'MAIN STORYLINE QUEST'],
   riddle:  ['Riddle Stone',          'MAIN STORYLINE QUEST'],
   romance: ['Landhorse Romance',     'SIDE QUEST'],
   fishing: ['Fishing',               'SIDE QUEST'],
@@ -113,10 +116,20 @@ const QUESTS={
   egg:     ['Easter Eggs',           'EASTER EGG'],
   explore: ['Exploration',           'EXPLORATION'],
 };
+// Points play a soft chime: two, three or four notes by how big the award is on the game's own scale.
+// Single awards run from PT_MIN to PT_MAX; below 25% of the way up is two notes, 25–66% three, above 66% four.
+// (1–6 · 7–16 · 17–25.) Awards that land together chime once, for the biggest of them.
+const PT_MIN=1,PT_MAX=25;
+let BELL_N=0;
+function pointsBell(n){
+  const first=!BELL_N;BELL_N=Math.max(BELL_N,n);if(!first)return;
+  setTimeout(()=>{const k=(BELL_N-PT_MIN)/(PT_MAX-PT_MIN);BELL_N=0;S.points(k<.25?2:(k<=.66?3:4));},140);
+}
 function award(id,n,quest){
+  if(RP.on)return;                                    // a replay earns nothing (and rings nothing)
   if(!QUESTS[quest])console.warn('[award] unknown quest',quest,id);
   if(!G.scoreLog)G.scoreLog=[];
-  G.score+=n;G.scoreLog.push({id,n,quest});
+  G.score+=n;G.scoreLog.push({id,n,quest});pointsBell(n);
 }
 function awardOnce(id,n,quest){
   if(!G.awarded)G.awarded={};
@@ -287,6 +300,14 @@ const S={
   sneeze:()=>{snd(500,.14,.04,'sine');noise(.32,.09,2200,'bandpass',120,0.7,600);},
   haz:()=>{snd(1180,.05,.035,'square');snd(880,.05,.03,'square',70);snd(1320,.04,.025,'square',140);},
   voice:who=>{const b=VOICE_PITCH[who]||560;[0,1,2].forEach(i=>snd(b*(1+((i*37)%7)/40),.045,.022,'triangle',i*55));},
+  // points: soft rising notes, B, E, G sharp, B: how many depends on the award (v1.77)
+  chime:(f,v,dl)=>{if(!AC)try{AC=new AudioContext();}catch(e){}if(!AC)return;
+    setTimeout(()=>{try{const T=AC.currentTime;
+      [[1,1,.7],[2,.18,.35],[3,.05,.18]].forEach(([r,a,d])=>{
+        const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*r;o.connect(g);g.connect(AC.destination);
+        g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(v*a,T+.012);g.gain.exponentialRampToValueAtTime(.0001,T+d);
+        o.start(T);o.stop(T+d+.02);});}catch(e){}},dl||0);},
+  points:k=>[987.8,1318.5,1661.2,1975.5].slice(0,k||2).forEach((f,i)=>S.chime(f,.032+i*.003,i*130)),
   ui:()=>{snd(440,.04);snd(660,.04,.06,'square',70);},
   err:()=>snd(180,.2,.1,'sawtooth'),
   pick:()=>{snd(660,.08);snd(880,.1,.06,'square',110);},
@@ -354,7 +375,7 @@ const S={
 
 // State
 const G={
-  room:'bay',verb:'walk',inv:['lollipop','rose'],score:0,showIntro:true,lollipopBitten:false,
+  room:'bay',verb:'use',inv:['lollipop','rose'],score:0,showIntro:true,lollipopBitten:false,
   flags:{keyTaken:false,hatchOpen:false,btnPressed:false,ejected:false,chairPts:false,fuelLine:false,consoleUsed:false,countdown:false},
   useCount:0,roseClicks:0,slimeTimer:0,penScaleOverride:null,rosePopup:false,invPopup:null,
   // ── Area 6.1 persistent quest state — these survive leaving the area ──
@@ -429,7 +450,7 @@ const G={
   a5_diagOpen:false, a5_sparks:[], a5_smokeP:[], a5_pollenP:[],
   a5_bugs:[], a5_motes:[], a5_leaves:[], a5_whineT:14,
   a5_mbot:{active:false,state:'idle',x:244,y:131,timer:0,doneForVisit:false},
-  a5_consoleUses:0, a5_verb:'walk', a5_hov:null,
+  a5_consoleUses:0, a5_verb:'use', a5_hov:null,
   // HAZ3-L idle glance-back: occasionally turns her head over her shoulder
   a5_haz3lGlancing:false, a5_haz3lGlanceUntil:0, a5_haz3lNextGlanceAt:0,
   a5_fadeAlpha:0, a5_fadingIn:false,
@@ -604,14 +625,14 @@ bay:[
    look:"Stars stream past at warp 2. Beautiful and terrifying.",
    use:()=>{G.windowPushes++;if(G.windowPushes>=10&&!G.easterEggUnlocked){G.easterEggUnlocked=true;S.chrp();G.eyeAnim=0;G.room='eyes';setTimeout(()=>{G.room='bay';},7000);return"The glass fogs up from your breath... then clears to show your own wide eye staring back. Spooky. The window shudders. Something just unlocked.";}return["You press your nose to the cold glass. Your breath fogs it up.","You're still breathing on it. It's very fogged.","You've made a nose-print. Impressive.",][G.windowPushes%3];},
    take:"Can't take the window."},
-  {id:'shuttle',n:'colony shuttle ARGO-7',x:183,y:90,w:135,h:38,wx:182,wy:155,
+  {id:'shuttle',n:'colony shuttle ARGO-7',x:183,y:90,w:135,h:38,wx:226,wy:150,
    look:"A Type-7 Colony Shuttle. Smells like engine oil and cold fries.",take:"Won't fit in your pocket.",
    use:()=>doUseObj('shuttle'),
    push:"It doesn't move. It's a shuttle."},
   {id:'key',n:'the hatch key',x:54,y:98,w:23,h:16,wx:46,wy:148,
    vis:()=>!G.flags.keyTaken,
    look:"A small hexagonal key tagged 'MAINT. HATCH — ESC. POD C-7'. Slightly warm. Smells faintly of engine oil.",
-   take:()=>{G.flags.keyTaken=true;G.inv.push('key');updInv();S.pick();msg("You pocket the hatch key! Finders keepers in a restricted area!");return null;}},
+   take:()=>{G.flags.keyTaken=true;G.inv.push('key');updInv();S.pick();awardOnce('hatch_key',2,'pod');msg("You pocket the hatch key! Finders keepers in a restricted area!");return null;}},
   {id:'panel',n:'the control panel',x:10,y:54,w:74,h:56,wx:46,wy:148,
    look:()=>G.flags.keyTaken?"Control panel. Status lights blinking. Someone left a key tray empty here.":"Rows of controls and status readouts. A small hexagonal key sits in the lower-right corner.",
    use:()=>doUseObj('console'),
@@ -619,10 +640,16 @@ bay:[
   {id:'sign',n:'the warning sign',x:108,y:59,w:72,h:20,wx:130,wy:148,
    look:"'AUTHORIZED PERSONNEL ONLY. Violators will be escorted to the airlock.' You are definitely unauthorized.",
    take:"Can't take a sign.",push:"It's on the wall.",use:"You read it again. Still says NO."},
-  {id:'crates',n:'the cargo crates',x:102,y:118,w:68,h:26,wx:135,wy:160,
+  {id:'crates',n:'the cargo crates',x:102,y:117,w:68,h:27,wx:135,wy:160,
    vis:()=>G.crateL<45,
    look:"Two very large crates stamped 'FRAGILE' and 'THIS SIDE UP' — currently very much THIS SIDE DOWN. They lean against each other like two tired friends. One nudge and they'd both have opinions about gravity.",
    open:()=>doCrates(),push:()=>doCrates(),use:()=>doCrates(),take:"Way too heavy."},
+  {id:'crateA',n:'the tipped-over crate',x:76,y:110,w:26,h:33,wx:90,wy:150,vis:()=>G.crateL>=45,
+   look:"FRAGILE, sideways. Its THIS SIDE UP arrows now point straight at the hatch. So do the other crate's. You decide not to think about that too hard.",
+   use:"You try to stand it back up. It has found its forever home."},
+  {id:'crateB',n:'the escaped crate',x:177,y:129,w:26,h:33,wx:190,wy:168,vis:()=>G.crateL>=45,
+   look:"It made it all the way out here before it ran out of enthusiasm. One corner is dented. You decide it was always like that.",
+   use:"You give it a pat. It has been through enough."},
   {id:'hatch',n:'the maintenance hatch',x:106,y:121,w:60,h:18,wx:136,wy:155,
    vis:()=>G.crateL>=40,
    look:()=>G.flags.hatchOpen?"The hatch is open! Perfect hiding spot!":G.inv.includes('key')?"A round locked hatch. You have the key — select USE, click the key in your inventory, then click the hatch!":"A round maintenance hatch. Locked tight. You need the key sitting on the control panel...",
@@ -637,8 +664,8 @@ pod:[
    look:()=>G.flags.ejected?"Stars. Cold, silent stars. And... is that the colony ship? Getting smaller. Oh no.":"Through the porthole: the warm glow of the shuttle bay. You're still docked.",
    push:"Ice cold glass against your palm. 'Mom...' you whisper.",
    use:"Space refuses to blink first.",take:"Part of the hull."},
-  {id:'chair',n:'the acceleration chair',x:147,y:72,w:100,h:100,wx:197,wy:172,
-   look:"A very big acceleration chair with a complex harness. The headrest label says: 'BRACE FOR LAUNCH' in urgent yellow letters.",
+  {id:'chair',n:'the acceleration chair',x:158,y:48,w:80,h:126,wx:197,wy:172,
+   look:"A very big acceleration chair with a complex harness. The sign on the wall above it says 'BRACE FOR LAUNCH' in urgent yellow letters.",
    use:()=>doChair(),open:()=>doChair(),push:()=>doChair(),take:"Bolted to the pod floor."},
   {id:'btn',n:'the launch button',x:90,y:140,w:20,h:16,wx:112,wy:176,
    look:"A big red button labelled EMERGENCY LAUNCH. It pulses urgently. If you press it, surely an adult will come sort things out... right?",
@@ -652,7 +679,7 @@ pod:[
 // Handlers
 function doCrates(){
   if(G.crateL>=45){S.err();return"The crates are already tipped aside.";}
-  G.crateMoving=true;S.ui();
+  G.crateMoving=true;S.ui();awardOnce('crates_moved',2,'pod');
   msg("You give the handle a heroic tug. The stack lurches sideways, considers its options, then CRASHES in both directions. Penelope freezes. Looks at the door. Nobody comes. Probably fine. (click to continue)");
   G.waitClick=true;
   G.waitMsg="A maintenance hatch is revealed! With a wheel-handle! This is the PERFECT hiding spot! If only it weren't locked...";
@@ -679,7 +706,7 @@ function doHatch(useKey){
   }
   // useKey=true — unlock only, player must then Use/Open the hatch to enter
   G.inv=G.inv.filter(i=>i!=='key');updInv();
-  G.flags.hatchOpen=true;S.htch();
+  G.flags.hatchOpen=true;S.htch();awardOnce('hatch_unlocked',5,'pod');
   msg("You fit the key into the wheel-handle and turn. CLICK-CLICK-CLICK. (Click to continue)");
   G.waitClick=true;
   G.waitFn=null;
@@ -700,7 +727,7 @@ function tryStand(){
 function doBtn(){
   if(G.seated){S.err();return"You're strapped into the chair. Stand up first, then press the button. (Or... maybe that's a bad idea anyway.)";}
   if(G.flags.btnPressed){S.err();return"Already pressed. Something's counting down.";}
-  G.flags.btnPressed=true;G.flags.ejected=true;S.clk();
+  G.flags.btnPressed=true;G.flags.ejected=true;S.clk();awardOnce('pod_launched',5,'pod');
   msg("You press the button. Someone will definitely come. An adult. Any second now. Very responsible adults who handle emergencies. Yes. (Click to continue)");
   G.waitClick=true;
   G.waitMsg="LAUNCH IN 10 SECONDS. Wait — WHAT?! This was NOT supposed to happen...";
@@ -844,11 +871,7 @@ function drawBay(){
   f(C.dg,11,126,9,3);f(C.mg,11,126,9,2);
   f(C.dg,72,126,9,3);f(C.mg,72,126,9,2);
 
-  // 3. Shuttle base plate drawn first
-  f(C.dg,179,126,143,10);
-  ct.globalAlpha=0.4;f(C.K,179,126,143,10);ct.globalAlpha=1;
-  f(C.dg,181,127,139,7);
-  f(C.mg,182,127,137,2);
+  // 3. Shuttle: landing gear first, straight onto the deck (the grey plate went in v1.75)
   // Landing struts — 11px tall (1/2 of original 22px)
   // Front pair — 13px tall struts
   f(C.dg,227,126,6,13);f(C.mg,228,126,4,12);
@@ -873,13 +896,10 @@ function drawBay(){
   // Rear ski tail cap
   f(C.dg,318,139,3,3);
   // 4. Main fuselage (draws on top of struts + plate)
-  f(C.sl,183,90,135,38);f(C.sw,183,90,135,3);f(C.hw,183,126,135,3);
+  f(C.sl,222,90,96,38);f(C.sw,222,90,96,3);f(C.hw,222,126,96,3);
+  drawShuttleNose();
   // Panel lines
   f(C.w2,222,90,2,38);f(C.w2,261,90,2,38);
-  // Cockpit bubble (nose, left)
-  f(C.nv2,184,91,38,24);f(C.nv,186,93,34,20);
-  f(C.bl,186,93,34,3);
-  [[189,96],[193,102],[197,97],[201,105],[205,100]].forEach(([x,y])=>f(C.cy,x,y,1,1));
   // Door (center)
   f(C.mh,228,94,24,32);f(C.hw,228,94,24,2);f(C.hw,228,124,24,2);
   f(C.sl,228,94,2,32);f(C.sl,250,94,2,32);
@@ -899,20 +919,13 @@ function drawBay(){
   f(C.mh,316,96,12,4);f(C.sl,316,96,12,1);// upper wing
   f(C.mh,316,116,12,4);f(C.sl,316,116,12,1);// lower wing
   // Nav lights
-  f(b3?C.rd:C.dr,183,90,3,3);f(b1?C.gn:C.K3,183,123,3,3);
+  f(b3?C.gn:C.K3,222,86,3,4);
   // Landing gear legs (short, disappear into floor)
-  f(C.dg,197,118,6,6);f(C.dg,248,118,6,6);f(C.dg,299,118,6,6);
+  f(C.dg,248,118,6,6);f(C.dg,299,118,6,6);
   // Fueling line
-  if(G.flags.fuelLine){f(C.lg,175,103,10,3);f(C.mg,163,102,14,3);f(C.sl,149,101,16,3);f(C.ag,144,102,6,5);}
-  // Crates - split animation
-  const cL=Math.round(G.crateL),cR=Math.round(G.crateR);
-  if(cL<45){const lx=102-cL;f(C.ol,lx,118,34,25);f(C.og,lx+1,118,32,2);f(C.K,lx+17,118,1,25);tx('FRAGILE',lx+2,136,C.cr,6);}
-  else{f(C.ol,53,131,32,14);f(C.og,54,131,30,2);}
-  if(cR<45){const rx=136+cR;f(C.ol,rx,118,34,25);f(C.og,rx+1,118,32,2);f(C.K,rx+17,118,1,25);tx('FRAGILE',rx+2,136,C.cr,6);}
-  else{f(C.ol,236,131,32,14);f(C.og,237,131,30,2);}
+  if(G.flags.fuelLine){f(C.lg,183,111,11,3);f(C.mg,172,110,13,3);f(C.sl,159,109,15,3);f(C.ag,154,110,6,5);}
   // Hatch revealed
-  if(G.crateL>=38){
-    const ha=Math.min(1,(G.crateL-38)/8);ct.globalAlpha=ha;
+  if(G.crateL>0){                                                      // it was under them all along
     f(C.mg,106,121,60,18);f(C.dg,106,121,60,1);f(C.dg,106,138,60,1);
     f(C.lg,109,123,54,14);
     // Wheel-handle — perspective oval (wide, shallow like a sideways egg)
@@ -927,6 +940,7 @@ function drawBay(){
     f(G.flags.hatchOpen?C.ag:C.rd,157,123,6,5);tx('MAINT.',109,136,C.cy,8);
     ct.globalAlpha=1;
   }
+  drawCrates();drawCrateDust();
   // Hatch closing animation
   if(G.hatchClosing){
     const p=G.hatchCloseProg;
@@ -988,20 +1002,11 @@ function drawPod(){
   f(C.dg,62,174,9,2);f(C.dg,139,174,9,2);
   // Floor plinth
   f(C.K3,60,164,90,4);f(C.dg,60,163,90,1);
-  // Chair — 2x scaled, shifted up 20px, y:72-170
-  f(C.K,227,70,8,96);// shadow
-  f(C.dg,163,72,8,96);f(C.mg,164,72,4,94);// left rail
-  f(C.dg,223,72,8,96);f(C.mg,224,72,4,94);// right rail
-  f(C.K3,163,72,68,24);f(C.dg,167,76,60,18);// headrest
-  f(C.mr,169,78,54,8);tx('BRACE FOR LAUNCH',171,85,C.yw,7);
-  f(C.K3,167,96,58,52);f(C.mh,171,100,50,44);// backrest
-  f(C.dg,171,100,4,44);f(C.dg,219,100,4,44);
-  f(C.am,181,96,4,44);f(C.am,205,96,4,44);// harness
-  f(C.dg,147,134,18,10);f(C.mg,149,134,14,8);// left armrest
-  f(C.dg,229,134,18,10);f(C.mg,231,134,14,8);// right armrest
-  f(C.K3,163,148,68,16);f(C.dg,167,150,60,12);f(C.mh,169,152,56,10);// seat
-  if(G.seated){f(C.og,169,156,56,6);}
-  f(C.dg,179,164,36,8);f(C.K3,185,170,24,6);// pedestal
+  // BRACE FOR LAUNCH — a warning plate on the wall over the chair
+  f(C.K,161,49,76,15);f(C.yw,162,50,74,13);f(C.mr,163,51,72,11);
+  [[164,52],[232,52],[164,59],[232,59]].forEach(([x,y])=>f(C.lg,x,y,2,2));
+  ct.textAlign='center';tx('BRACE FOR LAUNCH',199,59,C.yw,6);ct.textAlign='left';
+  drawPodChair();
   // Porthole
   f(C.mg,255,44,58,58);f(C.dg,257,46,54,54);
   [[256,45],[306,45],[256,95],[306,95]].forEach(([bx,by])=>f(C.lg,bx,by,3,3));
@@ -1428,6 +1433,132 @@ function drawEnd(){
   ct.fillStyle=C.yw;ct.font='bold 20px monospace';ct.fillText('TO BE CONTINUED...',110,200);
 }
 
+// pixel-stepped polygon: angled edges that still look like the rest of the game
+function pf(c,P){let y0=1e9,y1=-1e9;P.forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
+  for(let y=Math.floor(y0);y<y1;y++){const X=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],m=y+.5;if((a[1]<=m)!==(b[1]<=m))X.push(a[0]+(m-a[1])*(b[0]-a[0])/(b[1]-a[1]));}
+    X.sort((p,q)=>p-q);for(let i=0;i+1<X.length;i+=2){const l=Math.round(X[i]),r=Math.round(X[i+1]);if(r>l)f(c,l,y,r-l,y+1<y1?1.35:1);}}}
+function pl(c,x0,y0,x1,y1,w){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let i=0;i<=n;i++)f(c,Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),w||1,1);}
+// ARGO-7's nose (v1.73): one long raked windshield down to a low point
+function drawShuttleNose(){                                             // shorter in v1.74: clear of the crates
+  const b1=Math.floor(Date.now()/400)%2;
+  pf(C.sl,[[222,90],[211,90],[186,115],[184,119],[190,128],[222,128]]);
+  pl(C.sw,210,90,186,114,2);f(C.sw,210,90,13,3);f(C.hw,190,126,33,3);
+  pf(C.mh,[[186,117],[222,117],[222,126],[189,126]]);
+  pf(C.nv2,[[211,93],[219,93],[219,111],[193,111]]);
+  pf(C.nv,[[212,95],[217,95],[217,109],[198,109]]);
+  pf(C.bl,[[212,95],[215,95],[202,109],[198,109]]);
+  pl(C.sl,212,96,208,110,2);
+  f(C.cy,215,99,1,1);f(C.cy,206,106,1,1);f(C.cy,213,105,1,1);
+  f(b1?C.rd:C.dr,184,117,3,3);f(C.yw,192,119,6,2);
+}
+// ── THE CARGO CRATES (v1.76) ── slatted wood, stencilled, and stacked upside down on top of the hatch.
+// G.crateL runs 0→50 as they go over: the left one tips onto its side where it stood, the right one
+// topples, bounces and rolls out onto the open deck. They stay there, solid, with her passing in front or behind.
+const CRW=33,CRH=26;
+const CR_FALL=[{x:76,y:110,w:26,h:33,foot:[75,138,103,144]},{x:177,y:129,w:26,h:33,foot:[176,156,204,163]}];
+function crateBlock(x,y){                                               // feet only: the bottom edge of each fallen crate
+  if(G.crateL<40)return y;
+  for(const c of CR_FALL){const [a,b,d,e]=c.foot;if(x>a&&x<d&&y>=b&&y<=e)y=y-b<e+1-y?b-1:e+1;}
+  return y;
+}
+function drawCrate(cx,cy,ang,kind){
+  const W={k:'#2E1808',d:'#6B3F18',m:'#96601F',h:'#B87C32',l:'#D8A050'},x=-CRW/2,y=-CRH/2;
+  ct.save();ct.translate(cx,cy);if(ang)ct.rotate(ang);
+  f(W.k,x,y,CRW,CRH);
+  for(let i=0;i<5;i++){const py=y+3+i*4;f(i%2?W.m:W.h,x+3,py,CRW-6,4);f(W.d,x+3,py+3.3,CRW-6,.7);       // slats, with gaps and a little grain
+    f(W.d,x+7+(i*7)%17,py+1.4,5,.6);}
+  if(kind){                                                             // a brace, corner to corner
+    pl(W.k,x+4,y+4,x+CRW-9,y+CRH-6,5);pl(W.l,x+5,y+4,x+CRW-8,y+CRH-6,3);
+  }
+  f(W.h,x+1,y+1,CRW-2,3.4);f(W.l,x+1,y+1,CRW-2,1);f(W.h,x+1,y+CRH-4.4,CRW-2,3.4);f(W.l,x+1,y+CRH-4.4,CRW-2,.8);   // rails
+  f(W.h,x+1,y+4.4,4,CRH-8.8);f(W.l,x+1,y+4.4,1,CRH-8.8);f(W.h,x+CRW-5,y+4.4,4,CRH-8.8);f(W.l,x+CRW-5,y+4.4,1,CRH-8.8); // posts
+  f(W.k,x+5,y+4.4,.6,CRH-8.8);f(W.k,x+CRW-5.6,y+4.4,.6,CRH-8.8);
+  for(const [a,b] of [[2,2],[CRW-3.5,2],[2,CRH-3.5],[CRW-3.5,CRH-3.5]])f(C.lg,x+a,y+b,1.5,1.5);         // nails
+  ct.textAlign='center';
+  if(!kind){f('#F0D8A0',x+5.6,y+6,CRW-11.2,7);tx('FRAGILE',0,y+11.4,C.mr,5);}
+  ct.textAlign='left';
+  for(const ax of kind?[x+23]:[x+11.5,x+21.5]){const ay=kind?y+5:y+14;f(W.k,ax-1,ay,2,3.2);for(let i=0;i<4;i++)f(W.k,ax-3.5+i,ay+3+i,7-i*2,1.15);}   // THIS SIDE UP, pointing down
+  ct.restore();
+}
+function crateTip(px,py,sx,ang){                                        // centre of a crate that has tipped by ang about a bottom corner
+  const dx=sx*CRW/2,dy=-CRH/2,c=Math.cos(ang),s=Math.sin(ang);return [px+dx*c-dy*s,py+dx*s+dy*c];
+}
+function drawCrates(only){                                              // only: 0 left, 1 right, undefined both
+  const u=G.crateL/50,Q=Math.PI/2,cl=(a,b)=>Math.max(0,Math.min(1,(u-a)/(b-a)));
+  if(only!==1){
+    let a;const k=cl(.16,.52);
+    if(u<.16)a=Math.sin(u*70)*.05*(u>0?1:0);else if(k<1)a=-Q*k*k;else{const b=cl(.52,.68);a=-Q+Math.abs(Math.sin(b*Math.PI))*.12*(1-b);}
+    if(u>=.7)a=-Q;
+    const [x,y]=crateTip(102,143,1,Math.min(a,0));drawCrate(x,y,a,0);
+  }
+  if(only!==0){
+    const k=cl(.24,.56);
+    if(k<1){const a=u<.16?-Math.sin(u*70)*.05*(u>0?1:0):Q*k*k,[x,y]=crateTip(169,143,-1,Math.max(a,0));drawCrate(x,y,a,1);}
+    else{                                                               // over the edge: one more bounce, out onto the deck
+      const b=cl(.56,.9),c=cl(.9,1),x=182+(190-182)*b,y=126.5+(145.5-126.5)*b-Math.sin(b*Math.PI)*9-Math.sin(c*Math.PI)*1.5;
+      drawCrate(x,y,Q+(b<1?Math.sin(b*Math.PI)*.35:0),1);
+    }
+  }
+}
+function crateFx(dt){                                                   // thumps and dust, on the beat
+  const u=G.crateL/50,hit=(n,at,x,y,v)=>{if(u<at||G.crateHits>n)return;G.crateHits=n+1;
+    snd(62,.16,v,'triangle');noise(.22,v*.7,420);
+    for(let i=0;i<12;i++)G.crateDust.push({x:x+(Math.random()-.5)*28,y:y-1,vx:(Math.random()-.5)*34,vy:-6-Math.random()*16,t:0});};
+  if(!G.crateDust){G.crateDust=[];G.crateHits=0;}
+  if(G.crateMoving&&G.crateHits===0&&u>.02){G.crateHits=1;for(let i=0;i<4;i++)snd(150+i*30,.05,.05,'sawtooth',i*60);}   // creak
+  hit(1,.52,88,143,.13);hit(2,.57,182,143,.13);hit(3,.9,190,162,.09);
+  G.crateDust.forEach(d=>{d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=18*dt;});G.crateDust=G.crateDust.filter(d=>d.t<.7);
+}
+function drawCrateDust(){(G.crateDust||[]).forEach(d=>{ct.globalAlpha=.55*(1-d.t/.7);f('#C8B494',Math.round(d.x),Math.round(d.y),2,2);});ct.globalAlpha=1;}
+function drawCratesFront(){                                             // whatever is nearer to us than she is
+  const y=G.pen.y;
+  if(G.crateL===0){if(y<118)drawCrates();return;}
+  if(G.crateMoving)return;
+  if(y<138)drawCrates(0);if(y<156)drawCrates(1);
+}
+// The acceleration chair (v1.73): headrest, shaped back, a cushion you could sit on, arms coming toward you
+function drawPodChair(){
+  const rnd=(c,x,y,w,h,r)=>{for(let i=0;i<h;i++){const e=i<r?r-i:(i>=h-r?r-(h-1-i):0),k=Math.round(r-Math.sqrt(Math.max(0,r*r-e*e)));f(c,x+k,y+i,w-2*k,i<h-1?1.35:1);}};
+    f(C.K,174,172,48,3);
+    f(C.dg,192,156,12,13);f(C.mg,194,156,4,13);pf(C.dg,[[184,168],[212,168],[220,174],[176,174]]);f(C.mg,184,168,28,1);
+    f(C.dg,190,88,3,6);f(C.dg,203,88,3,6);
+    rnd(C.K3,180,71,36,18,6);rnd(C.sl,182,73,32,14,5);rnd(C.mr,185,76,26,8,3);
+    pf(C.K3,[[176,92],[220,92],[227,104],[222,146],[174,146],[169,104]]);
+    pf(C.sl,[[178,94],[218,94],[224,105],[220,144],[176,144],[172,105]]);
+    pf(C.mh,[[184,97],[212,97],[215,108],[212,142],[184,142],[181,108]]);
+    f(C.sl,184,110,28,1);f(C.sl,183,122,30,1);f(C.sl,184,134,28,1);
+    if(G.seated){pl(C.am,186,95,188,130,3);pl(C.am,207,95,205,130,3);}            // straps run down to her shoulders
+    else{pl(C.am,186,95,195,126,3);pl(C.am,207,95,198,126,3);rnd(C.lg,192,124,12,9,3);f(C.rd,196,127,4,3);}
+    pf(C.K3,[[173,143],[223,143],[229,155],[167,155]]);pf(C.sw,[[176,144],[220,144],[226,153],[170,153]]);f(C.sl,196,145,1,8);
+    f(C.K3,167,154,62,7);f(C.sl,168,154,60,5);
+    for(const s of [0,1]){const x=s?224:160;f(C.dg,x+3,134,5,20);rnd(C.K3,x,127,12,9,3);rnd(C.lg,x+1,127,10,6,2);f(C.mg,x+1,133,10,2);}
+  }
+// Penelope buckled in (v1.73): hips on the cushion, knees toward us, feet dangling, harness over the top
+function drawPenSeated(){
+  const x=186,T=112;                                                   // 24 wide, centred on the seat
+  f(C.mr,x,T-4,9,5);f(C.dr,x,T-4,9,1);f(C.pk,x,T-2,2,3);f(C.pk,x+4,T-2,2,3);f(C.pk,x+2,T-1,2,2);   // bun and bow
+  f(C.mr,x+1,T,22,5);f(C.dr,x,T+2,1,10);f(C.dr,x+23,T+2,1,10);
+  f(C.sk,x+1,T+5,22,11);f(C.K,x+6,T+9,4,1);f(C.K,x+14,T+9,4,1);
+  f(C.tl,x,T+16,24,17);f(C.cy,x,T+16,24,1);
+  if(G.slimeTimer>0){ct.globalAlpha=Math.min(1,G.slimeTimer/3);f('#22CC44',x+5,T+17,5,9);ct.globalAlpha=1;}
+  f(C.tl,x-4,T+17,4,12);f(C.tl,x+24,T+17,4,12);                         // arms down, hands on her knees
+  f(C.tl,x-3,T+28,4,5);f(C.tl,x+23,T+28,4,5);
+  f(C.nv,x,T+32,24,5);                                                 // lap
+  f(C.nv,x-1,T+36,12,9);f(C.nv,x+13,T+36,12,9);f(C.bl,x-1,T+36,12,2);f(C.bl,x+13,T+36,12,2);        // thighs, foreshortened, knees lit
+  f(C.sk,x-2,T+33,5,4);f(C.sk,x+21,T+33,5,4);
+  f(C.nv2,x+1,T+45,9,9);f(C.nv2,x+14,T+45,9,9);                         // shins hang over the front of the seat
+  f(C.K3,x,T+54,11,4);f(C.K3,x+13,T+54,11,4);
+  // the harness: two shoulder straps to a buckle, and a belt right across her lap
+  pl(C.am,x+3,T+16,x+9,T+28,3);pl(C.am,x+18,T+16,x+12,T+28,3);
+  f(C.am,x-10,T+32,44,3);f(C.or||'#AA7700',x-10,T+34,44,1);
+  f(C.K3,x+6,T+26,12,11);f(C.lg,x+7,T+27,10,9);f(C.rd,x+10,T+30,4,3);
+}
+// ── TWO BUTTONS (v1.78) ── USE and LOOK. There is no WALK button: with either one, a click on open ground
+// walks there (LOOK says something first). 'walk' lives on only as an internal verb, for clicks at a screen edge.
+// lookOnly spots are places, not things: LOOK describes them, USE walks there.
+function verbLabel(sp){return '['+(sp.lookOnly&&G.verb!=='look'?'WALK':G.verb.toUpperCase())+'] ';}
+// some scenery is irregular: hit(x,y) trims a spot's box to what is actually drawn, so the ground between is ground
+function inRects(list){return (x,y)=>list.some(r=>x>=r[0]&&x<r[2]&&y>=r[1]&&y<r[3]);}
 // Penelope character
 function drawPen(){
   if(G.room!=='bay'&&G.room!=='pod')return;
@@ -1439,37 +1570,7 @@ function drawPen(){
   if(sw<2||sh<2)return;
   // Seated pose — same scale as walking, no extra doubling
   if(G.seated&&G.room==='pod'){
-    const fpx=195-Math.round(sw/2),fpy=168-sh;
-    ct.save();ct.translate(fpx,fpy);
-    // Hair
-    ct.fillStyle=C.mr;ct.fillRect(1,0,sw-2,Math.max(2,Math.round(sh*.11)));
-    ct.fillStyle=C.dr;ct.fillRect(0,Math.round(sh*.06),1,Math.round(sh*.2));ct.fillRect(sw-1,Math.round(sh*.06),1,Math.round(sh*.2));
-    ct.fillStyle=C.mr;ct.fillRect(0,Math.round(-sh*.08),Math.round(sw*.35),Math.round(sh*.1));
-    ct.fillStyle=C.dr;ct.fillRect(0,Math.round(-sh*.08),Math.round(sw*.35),1);
-    ct.fillStyle=C.pk;ct.fillRect(0,Math.round(-sh*.04),2,Math.round(sh*.06));
-    ct.fillRect(Math.round(sw*.12),Math.round(-sh*.04),2,Math.round(sh*.06));
-    ct.fillRect(Math.round(sw*.05),Math.round(-sh*.02),Math.round(sw*.08),Math.round(sh*.03));
-    // Face + eyes
-    ct.fillStyle=C.sk;ct.fillRect(1,Math.round(sh*.1),sw-2,Math.round(sh*.22));
-    ct.fillStyle=C.K;
-    ct.fillRect(Math.round(sw*.42),Math.round(sh*.16),Math.max(1,Math.round(sw*.14)),1);
-    ct.fillRect(Math.round(sw*.72),Math.round(sh*.16),Math.max(1,Math.round(sw*.14)),1);
-
-    // Shirt
-    ct.fillStyle=C.tl;ct.fillRect(0,Math.round(sh*.32),sw,Math.round(sh*.26));ct.fillStyle=C.cy;ct.fillRect(0,Math.round(sh*.32),sw,1);
-    // Slime if active
-    if(G.slimeTimer>0){const sa=Math.min(1,G.slimeTimer/3);ct.globalAlpha=sa;ct.fillStyle='#22CC44';ct.fillRect(Math.round(sw*.2),Math.round(sh*.34),Math.round(sw*.18),Math.round(sh*.18));ct.globalAlpha=1;}
-    // Arms resting (same length as walking)
-    ct.fillStyle=C.tl;ct.fillRect(-2,Math.round(sh*.32),2,Math.round(sh*.2));ct.fillRect(sw,Math.round(sh*.32),2,Math.round(sh*.2));
-    ct.fillStyle=C.sk;ct.fillRect(-2,Math.round(sh*.44),2,Math.round(sh*.1));ct.fillRect(sw,Math.round(sh*.44),2,Math.round(sh*.1));
-    // Torso
-    ct.fillStyle=C.nv;ct.fillRect(0,Math.round(sh*.58),sw,Math.round(sh*.26));
-    // Legs straight down (sitting, visible below seat line)
-    ct.fillStyle=C.nv2;ct.fillRect(1,Math.round(sh*.74),Math.round(sw*.45),Math.round(sh*.2));
-    ct.fillStyle=C.nv2;ct.fillRect(Math.round(sw*.52),Math.round(sh*.74),Math.round(sw*.45),Math.round(sh*.2));
-    ct.fillStyle=C.K3;ct.fillRect(0,Math.round(sh*.9),Math.round(sw*.5),Math.round(sh*.1));
-    ct.fillStyle=C.K3;ct.fillRect(Math.round(sw*.52),Math.round(sh*.9),Math.round(sw*.5),Math.round(sh*.1));
-    ct.restore();return;
+    drawPenSeated();return;
   }
   ct.save();ct.globalAlpha=G.hatchClosing?Math.max(0,1-G.hatchCloseProg*2):1;
   const px=Math.round(p.x-sw/2),py=Math.round(p.y-sh),cw=sw*2,ch=sh*2;
@@ -1528,7 +1629,7 @@ function drawHov(){
   const sp=G.hov;if(!sp)return;
   ct.strokeStyle=C.yw;ct.lineWidth=1;ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
 function findSpot(gx,gy){
@@ -1573,7 +1674,9 @@ function drawIntro(){
   ];
   lines.forEach((l,i)=>{ct.fillStyle=l===''?C.K:i>13?C.yw:C.cy;ct.fillText(l,160,40+i*9);});
   ct.fillStyle=C.mg;ct.font='bold 7px monospace';
-  ct.fillText('[ click anywhere to begin ]',160,185);
+  ct.fillText('[ click anywhere to begin ]',gmHasSaves?88:160,gmHasSaves?182:185);
+  if(gmHasSaves){const b=GM_INTRO;ct.fillStyle='#FFFFFF';ct.fillRect(b.x,b.y,b.w,b.h);ct.fillStyle='#0000AA';ct.fillRect(b.x+1,b.y+1,b.w-2,b.h-2);
+    ct.fillStyle='#FFFF55';ct.fillText('Restore a saved game',b.x+b.w/2,b.y+8);}
   ct.textAlign='left';
 }
 
@@ -4421,7 +4524,7 @@ const SP1=[
   {id:'chirrup1',n:'a little creature',x:0,y:0,w:0,h:0,noBox:true,band:'G',
    vis:()=>{const B=A.burrow;if(!B||!B.vis)return false;const h=HOLES[B.hole],sp=SP1[2];sp.x=h.x-5;sp.y=h.y-9;sp.w=10;sp.h=10;return true;},
    look:()=>chirrupPoke(),use:()=>chirrupPoke(),take:()=>chirrupPoke()},
-  {id:'burrows1',n:'burrow holes',x:184,y:156,w:52,h:30,band:'G',wx:212,wy:188,
+  {id:'burrows1',n:'burrow holes',x:184,y:156,w:52,h:30,hit:(x,y)=>HOLES.some(h=>Math.abs(x-h.x)<=7&&Math.abs(y-h.y)<=5),band:'G',wx:212,wy:188,
    look:()=>A.burrow.gone?"Very, very quiet holes. Whoever lives down there is not coming out again today.":
      "Little holes in the grass, five of them. Every so often something pops out of one, says something, and pops back in.",
    use:()=>A.burrow.gone?"You are not putting your hand in there. Not today. Not after that.":"You lean over one. Something inside breathes politely at you. Maybe wait for it to come out.",
@@ -4463,6 +4566,7 @@ const SP1=[
    look:"Plateaus behind plateaus behind plateaus, all the way up into the sky, until they're so far away they've gone the colour of the clouds."},
 ];
 function findSpot1(gx,gy){if(G._edgeWalk)return null;for(const s of SP1){if(s.vis&&!s.vis())continue;
+  if(s.hit&&!s.hit(gx,gy))continue;
   if(gx>=s.x&&gx<s.x+s.w&&gy>=s.y&&gy<s.y+s.h)return s;}return null;}
 
 // ═══ WALKING & CLIMBING ═════════════════════════════════════════════
@@ -4478,8 +4582,8 @@ function faceAct(sp,gx,verb){
   if(verb==='look'){msg(near?HOLD_LOOK:FACE_LOOK[Math.floor(h2(gx,sp.y)*3)]);return;}
   if(!c){msg(FACE_LOOK[0]);return;}
   const up=G.a1_band===c.lo,down=G.a1_band===c.hi;
-  if(!up&&!down){if(verb==='walk'){a1WalkAlong(gx);return;}msg("You'd have to get a lot closer to that bit of wall first.");return;}
-  if(!near){if(verb==='walk'){a1WalkAlong(gx);return;}
+  if(!up&&!down){if(verb==='walk'){a1WalkAlong(gx);return;}if(G.a1_band==='G')a1WalkAlong(gx);msg("You'd have to get a lot closer to that bit of wall first.");return;}
+  if(!near){if(verb==='walk'){a1WalkAlong(gx);return;}if(up&&G.a1_band==='G')a1WalkAlong(gx);
     msg(up?"Too sheer here. You'd need somewhere with handholds.":"You peer over the edge. Straight down, nothing to hold on to. Not here.");return;}
   const b=BANDS[G.a1_band],foot=clampBand(b,c.x,bandFootY(b));
   a1SetWalk(foot.x,foot.y,()=>a1StartClimb(c,up?'up':'down'));
@@ -4723,7 +4827,7 @@ function a1DrawHov(){
   if(sp.id==='mint1'){                     // the only outlined thing in Area 1ct.setLineDash([2,2]);ct.lineWidth=1;ct.strokeStyle='rgba(255,255,80,0.5)';
     ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);ct.setLineDash([]);}
   ct.fillStyle=C.K;ct.fillRect(0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
 
@@ -4757,10 +4861,15 @@ function a1Click(gx,gy){
   }
   if(v==='look'){
     if(A.droneT>0&&gy<60&&!(sp&&sp.id==='drone1')){msg("Something just caught the light up there. Something with a red light.");return;}
-    if(sp){if(sp.face&&sp.id!=='hollow1'){faceAct(sp,gx,'look');return;}a1Run(sp.look);return;}
-    msg(gy<60?"A teal sky, and the plateaus going up and up into it.":gy>=150?"Grass, clover, wildflowers, and a breeze that never quite stops.":"Plateaus. So many plateaus.");return;
+    if(sp){if(sp.face&&sp.id!=='hollow1'){faceAct(sp,gx,'look');return;}
+      if(sp.band===G.a1_band&&sp.wx!=null){S.ui();a1SetWalk(sp.wx,sp.wy,()=>a1Run(sp.look));return;}
+      a1Run(sp.look);if(b.id!=='G'&&!sp.band&&a1InBandZone(b,gx,gy))a1SetWalk(gx,gy);return;}
+    msg(gy<60?"A teal sky, and the plateaus going up and up into it.":gy>=150?"Grass, clover, wildflowers, and a breeze that never quite stops.":"Plateaus. So many plateaus.");
+    if(a1InBandZone(b,gx,gy))a1SetWalk(gx,gy);else if(gy>=60)a1WalkAlong(gx);return;
   }
-  if(!sp){msg("Nothing happens. The waterfall carries on regardless.");return;}
+  if(!sp){if(a1InBandZone(b,gx,gy))a1SetWalk(gx,gy);else a1WalkAlong(gx);return;}
+  if(b.id!=='G'&&!sp.band&&sp.id!=='hollow1'&&a1InBandZone(b,gx,gy)){                 // up on a plateau: its own top is the ground
+    const c=sp.face&&CLIMBS.find(q=>q.face===sp.face);if(!(c&&Math.abs(gx-c.x)<=7)){a1SetWalk(gx,gy);return;}}
   if(sp.face&&sp.id!=='hollow1'){faceAct(sp,gx,'use');return;}
   if(sp.id==='hollow1'){faceAct({face:'HOLLOW',y:HOLLOW.top},gx,'use');return;}
   const h=sp.use||sp.look;
@@ -4989,11 +5098,11 @@ function a11Click(gx,gy){
     msg("That doesn't do anything here.");return;
   }
   if(v==='walk'){if(sp&&sp.id==='down11'){go(a11Leave);return;}a11Walk(gx,gy);return;}
-  if(!sp){msg(v==='look'?"The top of everything. Grass, wind, and a whole lot of sky.":"Nothing happens. The wind carries on regardless.");return;}
+  if(!sp){if(v==='look')msg("The top of everything. Grass, wind, and a whole lot of sky.");a11Walk(gx,gy);return;}
   const nm=typeof sp.n==='function'?sp.n():sp.n;
   const h=v==='look'?sp.look:(sp.use||sp.look);
   const run=()=>{if(typeof h==='function'){const r=h();if(typeof r==='string')msg(r);}else if(typeof h==='string')msg(h);};
-  if(v==='look'){run();return;}
+  if(v==='look'&&(sp.id==='down11'||sp.id==='drone11')){run();return;}
   go(run);
 }
 function initArea11(fromDir){
@@ -5278,7 +5387,7 @@ function a2VyrArrive(){
     {s:"King Galewyn: “The Vyr have watched over this door for as long as there have been Vyr.”"},
     hasY?{who:'king',s:"He looks at your pocket, where something is glowing amber. “...And the sky stone has already found you. Then it is decided.”"}:
       {who:'king',s:"He holds out a triangle of warm amber light. “The stone of the sky. It was never ours to keep — only to keep safe, until someone came for it.”",
-       fn:()=>{G.inv.push('stone_yellow');updInv();S.pick&&S.pick();awardOnce('vyr_yellow',15,'vyr');}},
+       fn:()=>{G.inv.push('stone_yellow');updInv();S.pick&&S.pick();awardOnce('vyr_yellow',25,'vyr');}},
     {s:vrAllPlaced()?"Queen Seraphel: “Three slots are already filled. Only the sky remains.”":"Queen Seraphel: “Four stones, four slots. Each one knows its own shape.”"},
     {s:"Windrush: “No pressure. Just ten thousand years of history, watching. ...I'm kidding. Mostly.”"});
   a11Talk(lines,()=>{G.vyrRet='a2wait';G.vyrAnim={t:0};msg("The Vyr step back to give you room.");});
@@ -5375,7 +5484,7 @@ function bayClamp(x,y){
   if(x>182&&y<=140)y=141;
   if(x<83&&y<=129)y=130;
   if(G.crateL<40&&x>100&&x<172&&y>=118&&y<=143)y=y-118<144-y?117:144;
-  return {x,y};
+  return {x,y:crateBlock(x,y)};
 }
 const ROUTES={
   bay:  {clamp:bayClamp,box:[10,112,310,196],arr:1.6},
@@ -5424,6 +5533,7 @@ function routeTick(dt){
 }
 
 function loop(ts){
+  if(GM.mode){lastT=ts;gmDraw();requestAnimationFrame(loop);return;}      // a save/restore box is up: everything waits
   const dt=Math.min((ts-lastT)/1000,.05);lastT=ts;
   G.__t=ts/1000;
   G._frameNo=(G._frameNo||0)+1;
@@ -5432,7 +5542,8 @@ function loop(ts){
   if(G.room!==G._prevRoom){if(/_to_|^a1fade$/.test(G.room))S.whoosh();G._prevRoom=G.room;}
   if(/^area(1|4|5|6|8|9)$/.test(G.room)){G._birdT=(G._birdT==null?15:G._birdT)-dt;if(G._birdT<=0){G._birdT=18+Math.random()*30;S.tweet();if(Math.random()<0.5)setTimeout(()=>S.tweet(),260);}}
   if(G.a5_flags&&G.a5_flags.haz3lActive)tickHaz3lScreen(dt);
-  if(G.crateMoving){G.crateL=Math.min(50,G.crateL+dt*65);G.crateR=Math.min(50,G.crateR+dt*65);if(G.crateL>=50)G.crateMoving=false;}
+  if(G.crateMoving){G.crateL=G.crateR=Math.min(50,G.crateL+dt*31);if(G.crateL>=50)G.crateMoving=false;}
+  if(G.crateL>0)crateFx(dt);
   routeTick(dt);
   if(G.hatchClosing){G.hatchCloseProg=Math.min(1,G.hatchCloseProg+dt);if(G.hatchCloseProg>=1)enterPod();}
   if(G.room==='eyes')G.eyeAnim=Math.min(1,G.eyeAnim+dt*.35);
@@ -5466,6 +5577,7 @@ function loop(ts){
       if(G.room==='pod'&&p.x>=60&&p.x<=150&&p.y>89&&p.y<=168){p.y=169;if(p.ty<169)p.ty=169;}
       if(G.room==='pod'&&!G.seated&&p.x>147&&p.x<247&&p.y>=72&&p.y<=172){if(p.y-72<172-p.y){p.y=71;if(p.ty>71)p.ty=71;}else{p.y=173;if(p.ty<173)p.ty=173;}}
       if(G.room==='bay'&&G.crateL<40&&p.x>100&&p.x<172&&p.y>=118&&p.y<=143){if(p.y-118<144-p.y)p.y=117;else p.y=144;}
+      if(G.room==='bay')p.y=crateBlock(p.x,p.y);
       if(dx<-.5)p.dir='left';else if(dx>.5)p.dir='right';
       p.ft+=dt;if(p.ft>.14){p.frame=(p.frame+1)%2;p.ft=0;}
     }
@@ -6423,7 +6535,7 @@ function loop(ts){
         ds2.shake=0;
         if(!ds2.roseSaid&&ds2.t>1.0){ds2.roseSaid=true;showBubble('!',G.roseX,G.roseY-8,1.4,'#FFD24A','rose',()=>({x:G.roseX,y:G.roseY-8}));}
         if(ds2.t>2.4){
-          G.a2_doorSeq=null;G.a2_doorOpen=true;
+          G.a2_doorSeq=null;G.a2_doorOpen=true;awardOnce('door_opened',25,'door');
           msg("The grinding stops. The doors stand open. Beyond them: darkness — not empty darkness, the kind that's holding its breath. Warm air drifts out, smelling like rain and starlight. And somewhere, very far in, a light is waiting.");
           G.a2_hazDoorLineT=(G.a5_flags&&G.a5_flags.haz3lActive)?3.8:0;
         }
@@ -6667,7 +6779,7 @@ function loop(ts){
     }
     if(!G.a62_knock){const cc=a62Clamp(p.x,p.y);p.x=cc.x;p.y=cc.y;p.web=cc.web;}
     // ── exit: left edge goes back to 6.1 ──
-    if(!busy62&&!p.web&&p.x<=A62.LEFTX+3){
+    if(!busy62&&!p.web&&p.x<=A62.LEFTX+3&&!RP.on){
       p.x=A62.LEFTX+4;p.tx=p.x;p.walking=false;
       G.room='a62_to_a61_fade';G.a62_fadeAlpha=0;
     }
@@ -7180,7 +7292,7 @@ function loop(ts){
     const ds=cv.getBoundingClientRect().width/320;ct.setTransform(ds,0,0,ds,0,0);
     a71BattleFrame(st,dt);
     // the potion gives out the moment it is over, either way
-    if(BT.phase==='done'&&!G.a7_battleClosed){
+    if(BT.phase==='done'&&!G.a7_battleClosed&&!RP.on){
       if(!SHR.on&&SHR.phase!=='over')a71ShrinkStart(BT.over==='win',BT.ch);
       if(SHR.on)a71ShrinkTick(dt,ts/1000);
       if(!SHR.on&&SHR.phase==='over'){
@@ -7810,7 +7922,10 @@ function loop(ts){
   // Dynamic scale: fit 320x200 game into actual canvas pixel dimensions
   const dscale=cv.getBoundingClientRect().width/320;
   ct.setTransform(dscale,0,0,dscale,0,0);
-  if(G.room==='bay'){drawBay();drawPen();drawRosePet();if(!G.hatchClosing)drawHov();}
+  if(G.room==='bay'){drawBay();drawPen();drawRosePet();
+    if(G.pen.y<127&&G.pen.x>158&&!G.crateMoving)drawShuttleNose();       // along the back wall she passes behind the nose
+    drawCratesFront();
+    if(!G.hatchClosing)drawHov();}
   else if(G.room==='pod'){drawPod();drawPen();drawRosePet();drawHov();}
   else if(G.room==='eject')drawEject();
   else if(G.room==='atmo')drawAtmo();
@@ -7829,6 +7944,264 @@ function loop(ts){
 }
 
 // Events
+// ═══ REPLAY (v1.72) ══════════════════════════════════════════════════════
+// Finished arcade sequences can be played again from the GAME menu. While one runs, G holds
+// CLONES of everything; the real objects sit untouched in RP.keep and go straight back in when
+// it ends, so nothing a replay does (score, inventory, story) can reach the real game.
+// To add one: a row in RP_LIST, a start in rpStart(), an ending in rpTick().
+const RP={on:null,keep:null,msg:'',ch:1,t:0,res:null};
+const RP_LIST=[
+  {id:'bats',  t:'The bat chase',          unit:'hits',done:()=>!!G.windrushSaved},
+  {id:'spider',t:'The giant spider',       unit:'time',done:()=>!!G.a62_spiderGone},
+  {id:'mecha', t:'The Mechalobster battle',unit:'time',done:()=>!!G.a7_won}];
+const RP_CH=['','Penelope','Rose','HAZ3-L'];
+let RP_BEST=null;
+function rpBest(){if(!RP_BEST){try{RP_BEST=JSON.parse(localStorage.getItem('penelope_best'))||{};}catch(e){RP_BEST={};}}return RP_BEST;}
+function rpFmt(id,v){if(RP_LIST.find(r=>r.id===id).unit==='hits')return v===0?'no hits':v+(v===1?' hit':' hits');
+  const d=Math.round(v*10);return Math.floor(d/600)+':'+String(Math.floor(d%600/10)).padStart(2,'0')+'.'+d%10;}
+function rpClone(o,m){
+  if(o===null||typeof o!=='object')return o;
+  if(m.has(o))return m.get(o);
+  let c;
+  if(Array.isArray(o)){c=[];m.set(o,c);o.forEach((v,i)=>{c[i]=rpClone(v,m);});return c;}
+  if(ArrayBuffer.isView(o)){c=o.slice();m.set(o,c);return c;}
+  const p=Object.getPrototypeOf(o);if(p!==Object.prototype&&p!==null)return o;     // canvases and the like are only looked at
+  c={};m.set(o,c);for(const k in o)c[k]=rpClone(o[k],m);return c;
+}
+function rpHush(){G._msgPaging=false;G._msgRemain='';for(const id of ['msgclick','pageoverlay']){const e=document.getElementById(id);if(e)e.style.display='none';}}
+function rpRestore(){                                                   // the real game, exactly as it was left
+  if(!RP.keep)return;
+  rpHush();for(const k in G)delete G[k];Object.assign(G,RP.keep);RP.keep=null;RP.on=null;BT.on=false;
+  updInv();const v=G.verb;document.querySelectorAll('.vb').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+}
+function rpStart(id,ch){
+  rpRestore();                                                          // "play again" begins from the real game too
+  if(!RP_LIST.find(r=>r.id===id).done())return;
+  RP.msg=document.getElementById('msg').textContent;
+  RP.keep=Object.assign({},G);const m=new Map();for(const k in G)G[k]=rpClone(G[k],m);
+  RP.on=id;RP.t=0;RP.res=null;gmClose();
+  Object.assign(G,{pendingAction:null,pendingUseItem:null,invPopup:null,rosePopup:false,walkRoute:null,a5_bubbles:[],berrySpeed:0,penPose:null});
+  G.pen.walking=false;
+  if(id==='bats'){G.room='area11esc';ESC.start({onDone:()=>{}});msg("Tailwind remembers you. The bats remember you too.");}
+  if(id==='spider')rpLair("Same branch, same spider, same very small prisoner. Get her down and bring her back to the far left end of the branch.");
+  if(id==='mecha'){RP.ch=ch;initArea71('');G.a7_hideChar=0;a71BattleStart(ch);          // the dock's setup paints the sea he stands in
+    G.room='area71battle';
+    msg(RP_CH[ch]+" versus Mechalobster, one more time. The village has saved good seats.");}
+  updInv();
+}
+function rpLair(s){
+  for(const it of ['lollipop','spidersilk_gloves','berry_yellow','berry_red','berry_green'])if(!G.inv.includes(it))G.inv.push(it);   // lent
+  Object.assign(G,{a62_spiderGone:false,a62_babyCarried:false,a62_babyState:'web',a62_feather:true,a62_micro:null,a62_depart:null,a62_sparkHits:0,stinkBreath:false,berrySpeed:0});
+  G.room='area62_fadein';G.a62_fadeAlpha=1;initArea62('');updInv();msg(s);
+}
+function rpTick(dt){                                                    // from postFrame, once a frame
+  if(GM.mode)return;
+  if(RP.on==='bats'){const s=ESC._state();if(['ascend','outro','sky','end'].includes(s.mode))rpEnd(true,s.stats.hits);return;}
+  if(RP.on==='spider'){
+    if(G.room==='area62')RP.t+=dt;
+    if(G.a62_spiderGone){rpEnd(true,RP.t);return;}
+  }
+  if(RP.on==='mecha'){
+    if(BT.phase==='done'){rpEnd(BT.over==='win',RP.t);return;}
+    if(BT.phase==='fight'||BT.phase==='finwin')RP.t+=dt;
+  }
+  if(RP.on==='spider'){
+    const d=cv.getBoundingClientRect().width/320;ct.setTransform(d,0,0,d,0,0);
+    ct.fillStyle='#0000AA';ct.fillRect(270,13,47,10);ct.font='bold 7px "Courier New",monospace';ct.textAlign='right';ct.fillStyle='#FFFF55';ct.fillText(rpFmt(RP.on,RP.t),314,20.5);ct.textAlign='left';
+  }
+}
+function rpEnd(won,v){
+  const id=RP.on,b=rpBest(),old=b[id];
+  RP.res={id,won,v,best:won&&(!old||v<old.v)};
+  if(RP.res.best){b[id]={v:v};if(id==='mecha')b[id].ch=RP.ch;try{localStorage.setItem('penelope_best',JSON.stringify(b));}catch(e){}}
+  rpHush();gmOpen('rpdone');if(won)S.con();else S.err();
+}
+function rpQuit(){
+  const s=RP.msg;gmClose();rpRestore();msg(s);
+}
+
+// ═══ SAVE / RESTORE / RESTART (v1.71) ════════════════════════════════════
+// Old school: eight slots, nothing to type. A save is the whole of G as text in the browser's
+// localStorage, labelled with the area's name, the score and the time. Restoring reloads the
+// page (which clears every leftover timer), puts G back, and walks her in at that area's
+// usual entrance through its own initAreaX(). The dialogs freeze the game while they're up.
+const GM={mode:null,snap:null,hov:null,ask:null,note:'',slots:[],title:''};
+const GM_N=8, GM_KEY=i=>'penelope_save_'+i;
+const GM_ROOMS={area1:initArea1,area11:initArea11,area2:initArea2,area3:initArea3,area31:initArea31,area32:initArea32,area33:initArea33,
+  area4:initArea4,area5:initArea5,area6:initArea6,area61:initArea61,area62:initArea62,area63:initArea63,area7:initArea7,area71:initArea71,
+  area8:initArea8,area9:initArea9,area91:initArea91};
+function gmRead(i){try{const s=localStorage.getItem(GM_KEY(i));if(!s)return null;const r=JSON.parse(s);return r&&r.G&&GM_ROOMS[r.room]?r:null;}catch(e){return null;}}
+function gmLoadSlots(){GM.slots=[];for(let i=1;i<=GM_N;i++)GM.slots.push(gmRead(i));return GM.slots.some(s=>s);}
+function gmWhen(ms){const d=new Date(ms),M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],h=d.getHours();
+  return M[d.getMonth()]+' '+d.getDate()+', '+(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+(h<12?' AM':' PM');}
+// Only when she is standing about in an area with nothing in progress.
+function gmCanSave(){
+  if(RP.on)return false;
+  if(!GM_ROOMS[G.room]||G.showIntro||G.waitClick||G._msgPaging||G.talkLock||FISHING.busy())return false;
+  if((G.a5_cutscene&&(G.room==='area4'||G.room==='area5'))||(G.a5_reactivating&&!G.a5_flags.haz3lActive)||G.a2_doorSeq||G.a3_riddle||a3SwingActive()||G.a3_buttBounce)return false;
+  if(G.a31_cutscene||G.a31_portrait||G.a31_ejecting||G.a33_confirm||(G.ck&&G.ck.active))return false;
+  if(G.room==='area1'&&(G.a1_climb||(G.a1&&G.a1.opening)||(G.a1&&!G.a1.princeDown&&G.a1_wr==='down')))return false;
+  if(['a1fly','a11wait','a11talk','a11lift','a2desc','a2talk','a2bye','a2kq','a2wr','a2wrgo'].includes(G.vyrRet))return false;
+  if(G.room==='area6'&&(G.a6_climb||G.penPose))return false;
+  if(G.room==='area61'&&((G.a61_fall&&G.a61_fall.ph)||G.a61_climbDown||(G.a61_brk&&!['intact','gone'].includes(G.a61_brk.ph))||(G.a61_pib&&G.a61_pib.carried&&G.a61_pib.ph!=='riding')))return false;
+  if(G.room==='area62'&&a62Busy())return false;
+  if(G.room==='area63'&&G.a63_mode!=='foot')return false;
+  if(G.a7_cut||G.a9_cut||G.a9_ret||G.a9_escort)return false;
+  if(G.room==='area91'&&(G.a91_scene||G.a91_ladder))return false;
+  return true;
+}
+function gmSave(i){
+  if(!gmCanSave())return false;
+  const rec={v:1,build:VERSION,name:GM.title,room:G.room,score:G.score,time:Date.now(),clock:performance.now(),G:G};
+  try{localStorage.setItem(GM_KEY(i),JSON.stringify(rec));return true;}catch(e){return false;}
+}
+// Put a saved game back into a freshly loaded page.
+function gmApply(rec,inPlace){
+  const S0=JSON.parse(JSON.stringify(rec.G));
+  if(inPlace)for(const k in G)if(!(k in S0))delete G[k];              // on a fresh page, keep anything a newer build has added
+  Object.assign(G,S0);
+  // anything that was mid-air, on a timer, or held a function
+  Object.assign(G,{showIntro:false,waitClick:false,waitFn:null,waitMsg:'',talkLock:null,talkQ:null,_msgPaging:false,_msgRemain:'',_edgeWalk:false,
+    pendingAction:null,pendingUseItem:null,invPopup:null,rosePopup:false,a5_cutscene:null,a5_reactivating:false,a5_diagOpen:false,a5_bubbles:[],
+    a11_pend:null,a11_path:null,a1_pend:null,walkRoute:null,penPose:null,penScaleOverride:null,hazScaleOverride:null,vrSay:null,a7_bigWave:null,
+    a7_wet:undefined,useMore:null,lookMore:null,berryEnvFn:null,verb:'use',a5_verb:'use',_frameNo:0,_prevRoom:null});
+  Object.assign(G.pen,{walking:false,cornerWP:null,path:null,frame:0});
+  // the page's own clock starts again from zero: slide the few stored times to match
+  const shift=performance.now()-rec.clock;
+  if(typeof G.a3_riddleFailT==='number')G.a3_riddleFailT+=shift;
+  (G.a31_clutch||[]).forEach(c=>{if(c&&typeof c.placedAt==='number')c.placedAt+=shift;});
+  document.querySelectorAll('.vb').forEach(b=>b.classList.toggle('on',b.dataset.v==='use'));
+  const n=rec.room.slice(4);
+  G.room=rec.room+'_fadein';G['a'+n+'_fadeAlpha']=1;
+  GM_ROOMS[rec.room]('');
+  G['a'+n+'_fadeAlpha']=1;updInv();
+  if(!G.a5_cutscene&&!G.a7_cut&&!G.a9_cut&&!G.a9_ret&&!G.a91_scene)msg("Welcome back. "+rec.name.charAt(0)+rec.name.slice(1).toLowerCase()+", "+rec.score+" points. Rose never doubted you for a second.");
+}
+function gmRestore(i){
+  const rec=gmRead(i);if(!rec)return;
+  try{sessionStorage.setItem('penelope_load',String(i));location.reload();}
+  catch(e){gmClose();gmApply(rec,true);}
+}
+function gmRestart(){
+  try{sessionStorage.setItem('penelope_jump','bay');location.reload();}catch(e){location.reload();}
+}
+// ── the dialogs ──
+function gmOpen(mode){
+  if(!GM.mode){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);GM.snap=c;}
+  if(mode==='journal'){if(RP.on||G.showIntro)return;FISHING.journalReset();}
+  GM.mode=mode;GM.hov=null;GM.ask=null;GM.note='';gmLoadSlots();S.ui();
+  if(RP.on&&(mode==='save'||mode==='restore'||mode==='replay'))GM.mode='menu';         // mid-replay, only the replay's own menu
+  else if(mode==='replay'&&!RP_LIST.some(r=>r.done())){GM.mode='menu';GM.note='No replay areas unlocked yet.';S.err();}
+  else if((mode==='save'||mode==='replay')&&!gmCanSave()){GM.mode='menu';GM.note="You can't "+mode+" right now.";S.err();}
+}
+function gmClose(){GM.mode=null;GM.snap=null;GM.ask=null;lastT=performance.now();}
+function gmItems(){                                                    // everything clickable in the open dialog, in game units
+  if(GM.ask)return [{id:'yes',t:'Yes',x:98,y:120,w:56,h:15},{id:'no',t:'No',x:166,y:120,w:56,h:15}];
+  if(GM.mode==='menu')return (RP.on?[['close','Keep playing',''],['rpquit','Quit replay','']]
+      :[['save','Save','Shift+S'],['restore','Restore','Shift+R'],['journal','Journal','Shift+J'],['replay','Replay',''],['restart','Restart',''],['close','Back to game','']])
+    .map((r,i)=>({id:r[0],t:r[1],k:r[2],x:104,y:64+i*16,w:112,h:14}));
+  if(GM.mode==='journal')return [];
+  if(GM.mode==='replay')return RP_LIST.map((r,i)=>({id:'rp',r:r,i:i,ok:r.done(),x:32,y:74+i*18,w:256,h:15})).concat({id:'back',t:'Cancel',x:130,y:134,w:60,h:15});
+  if(GM.mode==='champ')return [1,2,3].map(i=>({id:'ch',i:i,t:RP_CH[i],x:110,y:72+i*18-18,w:100,h:15})).concat({id:'back',t:'Cancel',x:130,y:132,w:60,h:15});
+  if(GM.mode==='rpdone')return [{id:'again',t:'Play again',x:82,y:120,w:72,h:15},{id:'rpquit',t:'Back to game',x:162,y:120,w:76,h:15}];
+  const L=GM.slots.map((s,i)=>({id:'slot',i:i+1,s:s,x:24,y:44+i*15,w:272,h:13}));
+  L.push({id:'back',t:'Cancel',x:130,y:168,w:60,h:15});return L;
+}
+function gmHit(gx,gy){return gmItems().find(b=>gx>=b.x&&gx<b.x+b.w&&gy>=b.y&&gy<b.y+b.h)||null;}
+function gmPick(b){
+  if(!b)return;
+  if(GM.ask){const a=GM.ask;GM.ask=null;S.ui();if(b.id==='yes')a.fn();return;}
+  if(b.id==='close'||(b.id==='back'&&G.showIntro)){S.ui();gmClose();return;}
+  if(b.id==='back'&&RP.on){S.ui();GM.mode='rpdone';return;}             // choosing a champion for "play again"
+  if(b.id==='back'){S.ui();GM.mode='menu';GM.note='';return;}
+  if(b.id==='save'||b.id==='restore'||b.id==='replay'){gmOpen(b.id);return;}
+  if(b.id==='journal'){gmOpen('journal');return;}
+  if(b.id==='rp'){if(!b.ok){S.err();return;}if(b.r.id==='mecha')gmOpen('champ');else{S.ui();rpStart(b.r.id);}return;}
+  if(b.id==='ch'){S.ui();rpStart('mecha',b.i);return;}
+  if(b.id==='rpquit'){S.ui();rpQuit();return;}
+  if(b.id==='again'){const id=RP.res.id;if(id==='mecha')gmOpen('champ');else{S.ui();rpStart(id);}return;}
+  if(b.id==='restart'){S.ui();GM.ask={q:['Start over from the very beginning?','Your saved games will still be there.'],fn:gmRestart};return;}
+  if(b.id==='slot'){
+    const i=b.i,s=b.s;
+    if(GM.mode==='save'){
+      const go=()=>{if(gmSave(i)){S.con();gmClose();msg("Game saved. Slot "+i+": "+GM.title.charAt(0)+GM.title.slice(1).toLowerCase()+", "+G.score+" points.");}
+        else{S.err();GM.note="This browser won't let the game save here.";}};
+      if(s){S.ui();GM.ask={q:['Save over slot '+i+'?',s.name+', '+s.score+' points'],fn:go};}else go();
+    }else{
+      if(!s){S.err();return;}
+      S.ui();if(G.showIntro)gmRestore(i);
+      else GM.ask={q:['Go back to slot '+i+'?','Anything since your last save is lost.'],fn:()=>gmRestore(i)};
+    }
+  }
+}
+function gmDraw(){
+  const d=cv.width/320;
+  ct.save();ct.globalAlpha=1;ct.globalCompositeOperation='source-over';ct.setTransform(1,0,0,1,0,0);ct.drawImage(GM.snap,0,0,cv.width,cv.height);
+  ct.setTransform(d,0,0,d,0,0);
+  const R=(c,x,y,w,h)=>{ct.fillStyle=c;ct.fillRect(x,y,w,h);};
+  const T=(s,x,y,c,z,al)=>{ct.font='bold '+z+'px "Courier New",monospace';ct.textAlign=al||'left';ct.fillStyle=c;ct.fillText(s,x,y);ct.textAlign='left';};
+  const box=(x,y,w,h,t)=>{R('#0000AA',x,y,w,h);R('#FFFFFF',x+2,y+2,w-4,1);R('#FFFFFF',x+2,y+h-3,w-4,1);R('#FFFFFF',x+2,y+2,1,h-4);R('#FFFFFF',x+w-3,y+2,1,h-4);if(t)T(t,x+w/2,y+13,'#FFFF55',8,'center');};
+  const same=b=>GM.hov&&GM.hov.id===b.id&&GM.hov.i===b.i;
+  const button=b=>{R('#FFFFFF',b.x,b.y,b.w,b.h);if(!same(b))R('#0000AA',b.x+1,b.y+1,b.w-2,b.h-2);T(b.t,b.x+b.w/2,b.y+10,same(b)?'#0000AA':'#FFFF55',7,'center');};
+  R('rgba(0,0,0,0.45)',0,11,320,189);
+  if(GM.mode==='journal'){FISHING.drawJournalPanel();ct.restore();return;}
+  const I=gmItems();
+  if(GM.ask){box(42,72,236,70);T(GM.ask.q[0],160,91,'#FFFF55',7.5,'center');T(GM.ask.q[1],160,105,'#FFFFFF',6.5,'center');I.forEach(button);}
+  else if(GM.mode==='menu'){
+    const bh=I.length*16+24;box(98,46,124,bh+(GM.note?12:0),RP.on?'REPLAY':'GAME');
+    I.forEach(b=>{const on=same(b);if(on)R('#FFFFFF',b.x,b.y,b.w,b.h);T(b.t,b.x+6,b.y+10,on?'#0000AA':'#FFFFFF',7);T(b.k,b.x+b.w-5,b.y+10,on?'#0000AA':'#AAAAFF',6,'right');});
+    if(GM.note)T(GM.note,160,46+bh+3,'#FF8888',6,'center');
+  }else if(GM.mode==='replay'){
+    box(24,42,272,114,'REPLAY');T('Just for fun: replays earn no points.',160,66,'#AAAAFF',6,'center');
+    I.forEach(b=>{if(b.id==='back'){button(b);return;}
+      const on=same(b)&&b.ok,c=on?'#0000AA':(b.ok?'#FFFFFF':'#7777DD'),q=rpBest()[b.r.id];
+      R(on?'#FFFFFF':'#000088',b.x,b.y,b.w,b.h);T(b.ok?b.r.t:'???',b.x+6,b.y+10,c,6.5);
+      if(b.ok)T(q?'best: '+rpFmt(b.r.id,q.v):'no best yet',b.x+b.w-6,b.y+10,on?c:(q?'#FFFF55':'#7777DD'),6.5,'right');});
+  }else if(GM.mode==='champ'){
+    box(80,42,160,112,'CHOOSE YOUR CHAMPION');I.forEach(button);
+  }else if(GM.mode==='rpdone'){
+    const r=RP.res,q=rpBest()[r.id];box(50,56,220,88,RP_LIST.find(x=>x.id===r.id).t.toUpperCase());
+    T(r.won?(r.id==='bats'?'Hits taken: '+r.v:'Your time: '+rpFmt(r.id,r.v)):'Mechalobster wins this one.',160,86,'#FFFFFF',7.5,'center');
+    T(r.best?'A new personal best!':(q?'Personal best: '+rpFmt(r.id,q.v)+(q.ch?' as '+RP_CH[q.ch]:''):'No personal best yet.'),160,102,r.best?'#FFFF55':'#AAAAFF',7,'center');
+    I.forEach(button);
+  }else{
+    const sv=GM.mode==='save';box(16,16,288,172,sv?'SAVE GAME':'RESTORE GAME');
+    T(GM.note||(sv?'Pick a slot.':'Pick a saved game.'),160,39,GM.note?'#FF8888':'#AAAAFF',6,'center');
+    I.forEach(b=>{if(b.id!=='slot'){button(b);return;}
+      const on=same(b)&&(sv||b.s);R(on?'#FFFFFF':'#000088',b.x,b.y,b.w,b.h);const c=on?'#0000AA':(b.s?'#FFFFFF':'#7777DD');
+      T(String(b.i),b.x+5,b.y+9,c,6.5);
+      if(!b.s){T('- empty -',b.x+17,b.y+9,c,6.5);return;}
+      T(b.s.name,b.x+17,b.y+9,c,6.5);T(b.s.score+' points',b.x+178,b.y+9,on?c:'#FFFF55',6.5,'right');T(gmWhen(b.s.time),b.x+b.w-5,b.y+9,on?c:'#55FFFF',6.5,'right');});
+  }
+  ct.restore();
+}
+// "restore a saved game" on the opening page, once there is one
+const GM_INTRO={x:170,y:174,w:126,h:12};
+let gmHasSaves=gmLoadSlots();
+(function gmListen(){
+  const at=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*200/r.height];};
+  const eat=e=>{e.stopImmediatePropagation();e.preventDefault();};
+  const btn=document.getElementById('btnGame');
+  // first in line for every click: an open dialog gets them all
+  window.addEventListener('click',e=>{
+    if(AC&&AC.state==='suspended')AC.resume();                        // sound begun before the first click (after a restore) stays muted otherwise
+    if(e.target===btn){eat(e);if(G._msgPaging)return;if(GM.mode){S.ui();if(RP.on&&GM.mode!=='menu')rpQuit();else gmClose();}else gmOpen('menu');return;}
+    if(GM.mode){eat(e);if(GM.mode==='journal'){if(e.target!==cv||!FISHING.journalClick(...at(e))){S.ui();gmClose();}return;}
+      if(e.target===cv)gmPick(gmHit(...at(e)));return;}
+    if(G.showIntro&&gmHasSaves&&e.target===cv){const [x,y]=at(e),b=GM_INTRO;
+      if(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){eat(e);gmOpen('restore');}}
+  },true);
+  for(const ev of ['mousedown','mouseup'])window.addEventListener(ev,e=>{if(GM.mode)e.stopImmediatePropagation();},true);
+  window.addEventListener('mousemove',e=>{if(!GM.mode)return;e.stopImmediatePropagation();
+    GM.hov=e.target===cv?gmHit(...at(e)):null;cv.style.cursor=GM.hov?'pointer':'default';},true);
+  window.addEventListener('keydown',e=>{
+    if(GM.mode){if(e.key==='Escape'){eat(e);if(GM.ask)GM.ask=null;else if(GM.mode==='rpdone')rpQuit();else if(GM.mode==='champ')GM.mode=RP.on?'rpdone':'replay';else gmClose();S.ui();return;}
+      if(!e.metaKey&&!e.ctrlKey)e.stopImmediatePropagation();return;}
+    if(e.repeat||!e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||G._msgPaging)return;
+    const k=e.key.toLowerCase();if(k==='s'&&!G.showIntro){eat(e);gmOpen('save');}else if(k==='r'){eat(e);gmOpen('restore');}else if(k==='j'&&!G.showIntro&&!RP.on&&!FISHING.busy()){eat(e);gmOpen('journal');}
+  },true);
+})();
+
 window.addEventListener('keydown',e=>{if(G.room==='area11esc')ESC.key(e,true);});
 // Shift+C: start over at the crash site, exactly as if she had just climbed out of the pod (v1.68)
 window.addEventListener('keydown',e=>{
@@ -8185,9 +8558,186 @@ function drawPopup(t){
 }
 
 const HZ={x:16,y:16,w:288,h:172};
-const TABS=[{id:'status',n:'STATUS',x:HZ.x+10,y:HZ.y+8,w:48,h:12},{id:'fish',n:'FISH LOG',x:HZ.x+63,y:HZ.y+8,w:58,h:12},{id:'journal',n:'JOURNAL',x:HZ.x+126,y:HZ.y+8,w:54,h:12}];
-// she can be sent to sniff things where there are things to say about it
-const SEND={x:HZ.x+92,y:HZ.y+HZ.h-26,w:104,h:16},canSend=()=>['area2','area3','area5'].includes(G.room);
+// FISH LOG only turns up once the Fishmonger has explained the fish; until then JOURNAL sits next to STATUS
+const tabs=()=>[['status','STATUS',48],['fish','FISH LOG',58],['journal','JOURNAL',54]].filter(b=>b[0]!=='fish'||G.fishTalked)
+  .reduce((a,[id,n,w])=>{const p=a[a.length-1];a.push({id,n,x:p?p.x+p.w+5:HZ.x+10,y:HZ.y+8,w,h:12});return a;},[]);
+// JOURNAL (v1.81): Penelope's own account, told to HAZ3-L. One entry per finished event, in the order they
+// happened. Nothing is stored: each entry has a test on the story's own flags, and the score log gives the order.
+// [score-log id, extra test, title, entry]
+const JOURNAL=[
+  ['pod_launched',()=>!/^(bay|pod|eject|atmo|crash|surface|emerge|eyes)$/.test(G.room),'The Crash',
+   "I was hiding in an escape pod with Rose, and I pressed the big red button. It was not a pretend button. We crash-landed on a planet nobody told us about. Mom is going to be SO mad."],
+  ['haz3l_reactivated',()=>G.a5_flags&&G.a5_flags.haz3lActive,'HAZ3-L',
+   "I found a robot dog in pieces, so I tracked down her head, her legs and her tail and put her back together. Her name is HAZ3-L. She has decided she lives with us now."],
+  ['robot_cat_cleared',null,'The Robot Cat',
+   "A robot cat was guarding the berry bushes by the river. HAZ3-L chased it off in about nine seconds. Now we can get to the berries, and they do some very strange things."],
+  ['riddles_solved',()=>G.a3_riddleScored,'The Riddle Stone',
+   "There's a giant stone face in the cliffs, and it asks riddles. I got three right in a row. The prize was the red spirit stone."],
+  ['elder_backstory',()=>G.a9_elderTalked,'The Elder',
+   "The Elder told me that somebody is steering a big machine around this planet, taking things. Now it has taken one of their babies. I said I'd go up into the trees and look."],
+  ['pibblet_home',()=>G.a61_pibHome,'Pibblet',
+   "We met a round, spotty little creature, and I named her Pibblet. She followed us everywhere, so I carried her home through the treetops. I miss her already."],
+  ['spider_escape',()=>G.a62_spiderGone,'The Giant Spider',
+   "The baby was stuck in an enormous web, with a giant robot spider on guard. I got the baby down, and the spider jumped off into the dark. It complained the whole way."],
+  ['green_stone',()=>G.a9_babyHome,'Home Again',
+   "I carried the baby all the way back to the village. There was a lot of hugging. I was given the green spirit stone, and I did not cry. Rose cried."],
+  ['mecha_win',()=>G.a7_won,'The Mechalobster',
+   "A giant robot lobster was scaring everyone at the beach village. We brewed a potion that makes you enormous, and then we fought it, and we won. The matriarch gave me the blue spirit stone."],
+  ['vyr_revive',()=>G.a1_wr==='up'||G.a1_wr==='gone','Windrush',
+   "There was a boy with wings lying on the highest plateau, and he wouldn't wake up. I brought him water from the sacred spring, and he did. His name is Windrush. He's an actual prince."],
+  ['vyr_escape',()=>G.windrushSaved,'The Bat Chase',
+   "I gave Windrush back his lost feather, and then the bats came. We got away on a pterodactyl named Tailwind and beat the biggest bat in the sky. Windrush can fly again."],
+  ['vyr_yellow',null,'The King and Queen',
+   "Windrush's parents flew down to say thank you. The King gave me the yellow spirit stone. I tried to look like this sort of thing happens to me a lot."],
+  ['door_opened',()=>G.a2_doorOpen,'The Ancient Door',
+   "I put all four spirit stones in the door in the mountain, and it opened. It has been shut for about ten thousand years. I haven't gone through yet. I'm working up to it."],
+  ['landhorse_hatched',null,'Baby Landhorses',
+   "Rose met a landhorse named Antonio in the Water Gardens. Then there were eggs, and now they've started to hatch. I think this makes me an aunt."],
+  ['checkers_win',null,'Checkers',
+   "A very old creature lives in a cave under the water, and he plays checkers. I beat him. He was extremely nice about it."],
+  ['fish_full',null,'Every Single Fish',
+   "I caught every kind of fish the Fishmonger told me about. HAZ3-L made me a trophy. The fish on it has one fin too many, and it's perfect."]];
+// Puzzles that have been met but not finished (v1.82): yellow, with a hint. id → {on: met yet?, title, at: ()=>[stage, what it is, veiled hint, plain hint]}
+// The veiled hint shows first; the plain one replaces it a real day after that stage was reached (JDAY).
+const JDAY=86400000,jSeen=k=>!!(G.visited&&G.visited[k]),jList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const JOPEN={
+  pod_launched:{on:()=>G.room==='bay'||G.room==='pod',title:'Hide and Seek',at:()=>G.room==='pod'?
+    ['pod',"I found the best hiding place on the whole ship. It's an escape pod.","There's a very big red button in here. I'm only going to look at it.","I could just press the big red button. What's the worst that could happen?"]:
+    ['bay',"We're playing hide and seek, and I need a place nobody would ever think to look.","Those crates look wobbly, and somebody left something shiny on the control panel.","I should take the key from the control panel, tip the crates over, and use the key on the hatch underneath."]},
+  haz3l_reactivated:{on:()=>jSeen('5'),title:'The Broken Robot',at:()=>{
+    const F=G.a5_flags||{},miss=[],held=[];
+    [['headReattached','a5_headTaken',"her head is lying near the pod"],['frontLegsAttached','a4_legsTaken',"her front legs are in the jungle to the west"],
+     ['rearLegsAttached','a6_rearTaken',"her back legs are in the tall trees to the east"],['tailAttached','a2_tailTaken',"her tail is in the plants at the mountain to the north"]]
+      .forEach(([a,t,w])=>{if(F[a])return;(G[t]?held:miss).push(w);});
+    return ['parts',"There's a smashed-up robot near my pod, and part of it is still blinking.","She looks like she used to have more pieces. If I flew apart in a crash, I'd want somebody to go looking for me.",
+      (miss.length?"I still have to find some parts: "+jList(miss)+". ":"I've picked up all of her parts. ")+(held.length||!miss.length?"I should use the parts I'm carrying on her body.":"Then I use each one on her body.")];}},
+  robot_cat_cleared:{on:()=>jSeen('4'),title:'The Robot Cat',at:()=>
+    ['cat',"A robot cat is guarding the berry bushes in the jungle, and it doesn't want to share.","It isn't scared of me at all. I wonder what a cat like that IS scared of.",
+      G.a5_flags&&G.a5_flags.haz3lActive?"Cats don't like dogs. I should walk back into the jungle with HAZ3-L and let her handle it.":"Cats don't like dogs. If I fixed the robot dog at the crash site, I could bring her here."]},
+  riddles_solved:{on:()=>!!(G.a3_riddle||G.a3_riddleLocked),title:'The Riddle Stone',at:()=>
+    ['riddle',"There's a giant stone face in the cliffs, and it asks riddles. I need three right answers in a row.","It got sleepy when I got one wrong. Maybe rocks just need a little time.","If I miss one, I should leave, wait about half a minute and come back. It picks new riddles each time, so I can keep trying."]},
+  elder_backstory:{on:()=>G.a9_seen,title:'The Missing Baby',at:()=>
+    ['elder',"Something huge took a baby from the village in the trees. Everybody is so upset that dinner is burning.","The old one by the ladder looked like he wanted to say something.","I should talk to the Elder, then climb the ladder to his hut and hear the whole story. He might have something that helps me climb."]},
+  pibblet_home:{on:()=>G.a6_pibKnown,title:'Pibblet',at:()=>
+    ['pib',"A round, spotty little creature named Pibblet is following us. I don't think she's supposed to be down here.","She keeps looking up. I think home might be a long way over our heads.",
+      G.inv.includes('spidersilk_gloves')?"I should climb the silk strand in the tall trees with Pibblet, and carry her across the big branch to the hole in the far trunk.":"She lives up in the treetops, but those silk strands sting. The Elder in the tree village might have gloves for that."]},
+  spider_escape:{on:()=>G.a9_elderTalked||G.a62_visited,title:'The Giant Spider',at:()=>G.a62_visited?
+    ['lair',"The baby is stuck in an enormous web, and a giant robot spider is guarding it.","That spider is made of wires, and I have berries that spark. Also, I've never met a baby who didn't like sweets.","I should stand on the branch and hold up the lollipop so the baby climbs down. Three spark berries will stun the spider. Then I run to the far left end of the branch."]:
+    ['climb',"The baby is somewhere up in the tall trees, and so is whatever took it.","Those silk strands would sting a bare hand. It's a good thing mine aren't bare any more.","I should climb the silk strand in the tall trees and cross the big branch at the top. If the web shooters are a problem, there's a cracked spot with one thick strand tied to it."]},
+  green_stone:{on:()=>G.a62_babyCarried,title:'Going Home',at:()=>
+    ['home',"I've got the baby! It's riding on my back and holding on very tight.","Somebody is standing by a fire, waiting for this one.","I should climb down and carry the baby to the tree village. From the bluffs south of the crash site, it's the path going east."]},
+  mecha_win:{on:()=>G.a7_cutSeen,title:'The Mechalobster',at:()=>{
+    if(!G.a7_metPrincess)return ['meet',"A giant robot lobster is going to smash the village on the beach unless they give up their blue stone.","One of the villagers looked less scared than the others. She looked like she was planning something.","I should talk to the princess on the beach. She's on the right, near the last of the big huts."];
+    if(G.a7_brewed||G.inv.includes('potion'))return ['drink',"We have a potion that makes you enormous, and there's a giant robot lobster out in the water.","It's not doing any good sitting in my pocket.","I should use the potion on the beach and pick who drinks it. In the fight: attack, block when he winds up, and finish him when I get the chance."];
+    const V=G.a7_given||{},W=[['pep',"peppermint from the grass at the plateaus"],['speed',"a speed berry from the red bush in the jungle"],['seed',"a seed from the shnookle flower in the tall trees"],['water',"spring water from the mountain, carried in a cup-shaped leaf"]].filter(q=>!V[q[0]]).map(q=>q[1]);
+    return ['brew',"The princess can make a potion to fight the giant robot lobster, but she needs four ingredients.","Something minty, something fast, something that grows and something sacred. I think I've walked past most of those.","She still needs "+jList(W)+"."];}},
+  vyr_revive:{on:()=>!!(G.a1&&G.a1.princeDown),title:'The Boy Who Fell',at:()=>G.a11_seen?
+    ['wake',"There's a boy with wings lying on the highest plateau, and he won't wake up.","He needs something special to drink. Something from a place that hums.","I should pick a cup-shaped leaf by the spring at the mountain, use it on the spring to fill it, and bring the water up here to him."]:
+    ['climb',"Something golden fell out of the sky and landed on the very top of the plateaus.","Those walls look too smooth to climb. Mostly.","Each plateau wall has a spot with little worn ledges. I should look along the bottom of each wall and climb at that spot, all the way up. One way goes behind the waterfall."]},
+  vyr_escape:{on:()=>G.a1_wr==='up',title:"Windrush's Feather",at:()=>
+    ['feather',"Windrush can't fly without his lost feather. It's long, it's turquoise and green, and it glows.","A thing like that would be hard to hide. Unless somebody very big was sitting on it.",
+      G.inv.includes('beautiful_feather')?"I already have it! I should take it to Windrush on the highest plateau.":"It's in the giant spider's web, up above the tall trees. Once the spider is gone, I can climb up and get it."]},
+  vyr_yellow:{on:()=>G.windrushSaved,title:'The Stone of the Sky',at:()=>{
+    const F=G.a2_slotsFilled||{},W=[['blue','dia'],['green','cir'],['red','sq']].filter(([c,k])=>!G.inv.includes('stone_'+c)&&!F[k]).map(q=>q[0]);
+    return ['sky',"Windrush flew home to his parents. I hope he tells them about me.","One slot on that old door has mountain peaks and open sky carved in it. That sounds like some people I know.",
+      W.length?"The Vyr will come when I have the other three stones. I still need: "+jList(W)+".":"I have the other three stones now. I should go back to the grassy plateaus and watch the sky."];}},
+  door_opened:{on:()=>jSeen('2'),title:'The Ancient Door',at:()=>{
+    const F=G.a2_slotsFilled||{},W=[['red','sq',"the red one is with the stone face in the cliffs"],['blue','dia',"the blue one is with the village on the beach"],['green','cir',"the green one is with the village in the trees"],['yellow','tri',"the yellow one is with the Vyr, up in the plateaus"]].filter(([c,k])=>!G.inv.includes('stone_'+c)&&!F[k]).map(q=>q[2]);
+    return ['door',"There's a very old door in the side of the mountain, with four empty slots in it.","Every slot is a different shape and a different color. Somebody must be looking after whatever goes in them.",
+      W.length?"It needs four spirit stones. "+(W=>W.charAt(0).toUpperCase()+W.slice(1))(jList(W))+".":"I have every stone! I should use each one on the slot that matches its shape."];}},
+  landhorse_hatched:{on:()=>jSeen('31'),title:'Antonio',at:()=>
+    ['egg',"There's another landhorse in the Water Gardens. His name is Antonio, and he wears sunglasses. Rose keeps looking at him.","Maybe I should let them say hello, and then give them some privacy.","I should bring Rose to Antonio. If there's an egg, it goes in the nest. Then I leave for at least a minute and come back."]},
+  checkers_win:{on:()=>jSeen('33'),title:'Checkers',at:()=>
+    ['ck',"A very old creature lives in a cave under the water. He has a checkers board, and he's been waiting for somebody to play.","He isn't in a hurry, so I shouldn't be either.","I should keep my back row at home as long as I can, stay near the edges, and get a piece all the way across to make a king."]},
+  fish_full:{on:()=>G.fishTalked,title:'Sixteen Fish',at:()=>
+    ['fish',"The Fishmonger says there are sixteen kinds of fish around here. I'm going to catch all of them.","Different fish like different water. And one of them is faster than any fishing line.","There are five kinds at the end of the dock, five in the jungle river and five in the pool under the falls. The brook trout lives in the deep water below the Water Gardens. I'll need speed berries to catch it."]}};
+function jourTick(){                                                      // note the moment each puzzle, and each new stage of it, is first met
+  if(RP.on||G.showIntro)return;
+  const S0=G.jStart||(G.jStart={});
+  for(const [id,done] of JOURNAL){const q=JOPEN[id];if(!q||(done&&done())||(G.scoreLog||[]).some(a=>a.id===id))continue;
+    if(S0[id]==null){if(!q.on())continue;S0[id]=Date.now();}
+    const k=id+':'+q.at()[0];if(S0[k]==null)S0[k]=Date.now();}
+}
+function journal(){                                                       // finished first, in the order they happened; then whatever is still open
+  jourTick();const L=G.scoreLog||[],S0=G.jStart||{};
+  const all=JOURNAL.map(([id,done,title,text],i)=>{const at=L.findIndex(a=>a.id===id);
+    if((done&&done())||at>=0)return {done:true,at,title,text,i};
+    const q=JOPEN[id];if(!q||S0[id]==null)return null;
+    const [st,what,veiled,plain]=q.at();
+    return {done:false,since:S0[id],title:q.title,text:what+' '+(Date.now()-S0[id+':'+st]>=JDAY?plain:veiled),i};}).filter(Boolean);
+  return all.filter(e=>e.done).sort((a,b)=>a.i===0?-1:b.i===0?1:(a.at<0||b.at<0)?a.i-b.i:a.at-b.at)
+    .concat(all.filter(e=>!e.done).sort((a,b)=>a.since-b.since||a.i-b.i));
+}
+const JROOM=119,JPREV={x:HZ.x+10,y:HZ.y+HZ.h-17,w:62,h:12},JNEXT={x:HZ.x+HZ.w-72,y:HZ.y+HZ.h-17,w:62,h:12};
+function journalPages(){                                                 // whole entries only, as many as fit on a page
+  ct.font='600 8px "Trebuchet MS", Verdana, Arial, sans-serif';
+  const pages=[[]];let used=0;
+  for(const e of journal()){
+    const lines=[];let c='';for(const w of e.text.split(' ')){const n=c?c+' '+w:w;if(ct.measureText(n).width>HZ.w-30){lines.push(c);c=w;}else c=n;}lines.push(c);
+    const need=9.5+lines.length*8.6+4;if(used&&used+need>JROOM){pages.push([]);used=0;}
+    pages[pages.length-1].push({title:e.title,lines,done:e.done});used+=need;
+  }
+  return pages;
+}
+function journalPage(P){                                                  // opens where the unfinished puzzles start, or at the newest page
+  if(FS.jp!=null)return Math.max(0,Math.min(P.length-1,FS.jp));
+  const k=P.findIndex(p=>p.some(e=>!e.done));return k<0?P.length-1:k;}
+// STATUS: live readings (v1.79). Everything is a smooth function of the clock, so nothing needs storing.
+const hzWob=(t,a,b)=>0.5+0.27*Math.sin(t*a+b)+0.15*Math.sin(t*a*2.7+b*1.9)+0.08*Math.sin(t*a*6.1+b*3.3);      // 0..1, never quite repeating
+function hzLoad(t){return 0.12+0.62*hzWob(t,0.9,1.3)+0.2*Math.max(0,Math.sin(t*0.55))*hzWob(t,5,0.4);}
+function hzPulse(t){const u=((t*1.05)%1+1)%1;                             // one beat: a small bump, a spike, a dip, a small bump
+  return u<.10?0:u<.18?.16*Math.sin((u-.10)/.08*Math.PI):u<.24?0:u<.27?-(u-.24)/.03*.18:u<.31?-.18+(u-.27)/.04*1.18:u<.36?1-(u-.31)/.05*1.32:u<.41?-.32+(u-.36)/.05*.32:u<.52?0:u<.68?.24*Math.sin((u-.52)/.16*Math.PI):0;}
+function drawHazVitals(t,tx,x,y){
+  const G1='#3AFF6A',G2='#9AFFB0',GD='#2A8A3A',BG='#0A200E',AM='#FFD24A';
+  // left: five meters
+  const mem=0.46+0.4*((t/26)%1),rows=[                                     // memory fills up, then she tidies
+    ['power cell',0.84+0.05*Math.sin(t*0.21)+0.01*Math.sin(t*3)],
+    ['memory',mem],
+    ['processor',Math.min(.97,0.2+0.72*hzWob(t,1.7,4.1))],
+    ['sniffers',Math.min(.99,0.35+0.6*hzWob(t,0.6,2.2))],
+    ['loyalty',1]];
+  rows.forEach(([n,v],i)=>{const ry=y+i*12.4;
+    tx(n,x,ry+7.5,G1,6);f(BG,x+45,ry,62,9);
+    const on=Math.round(v*15);for(let k=0;k<15;k++)f(k<on?(n!=='loyalty'&&n!=='power cell'&&k>=13?AM:G1):'#12341A',x+46.5+k*4,ry+1.5,3,6);
+    tx(n==='loyalty'?'max':Math.round(v*100)+'%',x+128,ry+7.5,G2,6,'right');});
+  // right: two moving traces
+  const gx=x+140,gw=124,trace=(ty,h,label,val,fn,fill)=>{
+    f(BG,gx,ty,gw,h);
+    const off=(t*14)%12;for(let k=0;k<=gw/12;k++){const lx=gx+k*12-off+12;if(lx>gx&&lx<gx+gw)f('#14401E',lx,ty,.6,h);}
+    f('#14401E',gx,ty+h/2,gw,.6);
+    ct.save();ct.beginPath();ct.rect(gx,ty,gw,h);ct.clip();ct.beginPath();
+    for(let k=0;k<=gw;k+=(fill?1:.2)){const v=fn(t-(gw-k)/28);ct[k?'lineTo':'moveTo'](gx+k,ty+h-2-v*(h-4));}
+    if(fill){ct.save();ct.lineTo(gx+gw,ty+h);ct.lineTo(gx,ty+h);ct.closePath();ct.globalAlpha=.22;ct.fillStyle=G1;ct.fill();ct.restore();ct.beginPath();
+      for(let k=0;k<=gw;k+=(fill?1:.2)){const v=fn(t-(gw-k)/28);ct[k?'lineTo':'moveTo'](gx+k,ty+h-2-v*(h-4));}}
+    ct.strokeStyle=G1;ct.lineWidth=1;ct.stroke();ct.restore();
+    f(G2,gx+gw-1.5,ty+h-3-fn(t)*(h-4),2,2);
+    tx(label,gx,ty-1.5,GD,5);tx(val,gx+gw,ty-1.5,G2,5,'right');};
+  trace(y+5,22,'motor load',Math.round(hzLoad(t)*340)+' watts',hzLoad,true);
+  trace(y+37,17,'core pulse',Math.round(63+3*Math.sin(t*0.4))+' per min',u=>.28+.68*hzPulse(u),false);
+  const up=Math.floor(t),p2=n=>String(n).padStart(2,'0');
+  tx('temp '+(38.4+0.6*Math.sin(t*0.3)+0.1*Math.sin(t*2.1)).toFixed(1)+' c',gx,y+62,G1,5);
+  tx('awake '+p2(Math.floor(up/3600))+':'+p2(Math.floor(up/60)%60)+':'+p2(up%60),gx+gw/2-2,y+62,G1,5,'center');
+  tx('wags '+Math.round(9+5*hzWob(t,0.35,0.7))+'/min',gx+gw,y+62,G1,5,'right');
+}
+function drawJournalBody(tx,G0){
+  const P=journalPages(),n=journalPage(P);let y=G0+9;
+  if(!P[n].length)tx('Nothing to write down yet.',HZ.x+14,y,'#9AFFB0',7);
+  for(const e of P[n]){tx(e.title+(e.done?'':'  (not finished yet)'),HZ.x+14,y,e.done?'#3AFF6A':'#FFD24A',7.5);y+=9.5;e.lines.forEach(l=>{tx(l,HZ.x+14,y,e.done?'#9AFFB0':'#FFE88A',7);y+=8.6;});y+=4;}
+  if(P.length>1){tx('page '+(n+1)+' of '+P.length,HZ.x+HZ.w/2,JPREV.y+9,'#2A8A3A',6,'center');
+    for(const [b,l,on] of [[JPREV,'EARLIER',n>0],[JNEXT,'LATER',n<P.length-1]])if(on){f('#0E3A16',b.x,b.y,b.w,b.h);tx(l,b.x+b.w/2,b.y+9,'#3AFF6A',7,'center');}}
+}
+function hazText(s,x,y,c,sz,al){ct.font='600 '+((sz||7)+1)+'px "Trebuchet MS", Verdana, Arial, sans-serif';ct.textAlign=al||'left';ct.fillStyle=c||'#fff';ct.fillText(s,x,y);ct.textAlign='left';}
+function drawJournalPanel(){                                              // the same journal from the GAME menu, before or without HAZ3-L
+  f('#3A3E46',HZ.x-4,HZ.y-4,HZ.w+8,HZ.h+8);f('#1E2228',HZ.x-2,HZ.y-2,HZ.w+4,HZ.h+4);f('#061008',HZ.x,HZ.y,HZ.w,HZ.h);
+  hazText("PENELOPE'S JOURNAL",HZ.x+14,HZ.y+17,'#3AFF6A',8);hazText('click outside to close',HZ.x+HZ.w-4,HZ.y+16,'#2A8A3A',6,'right');
+  drawJournalBody(hazText,HZ.y+28);
+}
+function journalClick(gx,gy){                                             // true = handled, false = clicked outside
+  const P=journalPages(),n=journalPage(P);
+  if(n>0&&inR(gx,gy,JPREV)){FS.jp=n-1;SFX.haz();}else if(n<P.length-1&&inR(gx,gy,JNEXT)){FS.jp=n+1;SFX.haz();}
+  return inR(gx,gy,HZ);
+}
+function journalReset(){FS.jp=null;}
 function drawHazScreen(t){
   // its own lettering: clean sans, no drop shadow (the shadowed monospace was hard to read on the green)
   const tx=(s,x,y,c,sz,al)=>{ct.font='600 '+((sz||7)+1)+'px "Trebuchet MS", Verdana, Arial, sans-serif';ct.textAlign=al||'left';ct.fillStyle=c||'#fff';ct.fillText(s,x,y);ct.textAlign='left';};
@@ -8195,20 +8745,17 @@ function drawHazScreen(t){
   f('#3A3E46',HZ.x-4,HZ.y-4,HZ.w+8,HZ.h+8);f('#1E2228',HZ.x-2,HZ.y-2,HZ.w+4,HZ.h+4);f('#061008',HZ.x,HZ.y,HZ.w,HZ.h);
   for(let y=HZ.y;y<HZ.y+HZ.h;y+=2)f('#0E2A12',HZ.x,y,HZ.w,1,0.35);                 // scanlines
   f('#FF3A2A',HZ.x+HZ.w-8,HZ.y+4,2,2,Math.floor(t*1.4)%2?1:0.3);
-  TABS.forEach(b=>{const on=FS.hazTab===b.id;f(on?'#3AFF6A':'#0E3A16',b.x,b.y,b.w,b.h);tx(b.n,b.x+b.w/2,b.y+9,on?'#061008':'#3AFF6A',7,'center');});
+  if(FS.hazTab==='fish'&&!G.fishTalked)FS.hazTab='status';
+  tabs().forEach(b=>{const on=FS.hazTab===b.id;f(on?'#3AFF6A':'#0E3A16',b.x,b.y,b.w,b.h);tx(b.n,b.x+b.w/2,b.y+9,on?'#061008':'#3AFF6A',7,'center');});
   tx('click outside to close',HZ.x+HZ.w-4,HZ.y+16,'#2A8A3A',6,'right');
   const G0=HZ.y+28;
   if(FS.hazTab==='status'){
     tx('> status.exe',HZ.x+12,G0+8,'#3AFF6A',7);
-    ['unit: HAZ3-L.   mode: companion.','battery: sufficient.   voice: improving. ish.','explorer: penelope.   distance: acceptable.'].forEach((l,i)=>tx(l,HZ.x+12,G0+22+i*11,'#3AFF6A',7));
-    ['head','front legs','rear legs','tail'].forEach((l,i)=>{const y=G0+54+i*14;f('#0E3A16',HZ.x+12,y,HZ.w-24,12);
-      tx(l,HZ.x+18,y+9,'#3AFF6A',7);tx(['attached. facing: forward.','attached. count: 2.','attached. count: also 2.','attached. wagging: permitted.'][i],HZ.x+82,y+9,'#9AFFB0',7);});
-    if(canSend()){f('#FFD24A',SEND.x-1,SEND.y-1,SEND.w+2,SEND.h+2);f('#0E3A16',SEND.x,SEND.y,SEND.w,SEND.h);tx('SEND HAZ3-L',SEND.x+SEND.w/2,SEND.y+11,'#FFD24A',8,'center');}
+    ['unit: HAZ3-L.   mode: companion.','battery: sufficient.   voice: improving. ish.','new friend: penelope.   prior owner: highly classified.'].forEach((l,i)=>tx(l,HZ.x+12,G0+22+i*11,'#3AFF6A',7));
+    drawHazVitals(t,tx,HZ.x+12,G0+58);
     return;}
   if(FS.hazTab==='journal'){
-    tx('> journal.exe',HZ.x+12,G0+8,'#3AFF6A',7);
-    ['status: under construction.','entries: pending.','estimated completion: soon. ish.','','(placeholder — to be designed later)'].forEach((l,i)=>tx(l,HZ.x+12,G0+22+i*11,i===4?'#2A8A3A':'#3AFF6A',7));
-    if(Math.floor(t*2)%2)f('#3AFF6A',HZ.x+12,G0+80,5,1);
+    drawJournalBody(tx,G0);
     return;}
   const n=NLOG();
   tx('> fish.log   caught '+n+'/16',HZ.x+12,G0+6,'#3AFF6A',7);
@@ -8285,15 +8832,16 @@ function start(spot){
   G.pendingUseItem=null;updInv();
 }
 function stop(silent){FS.active=false;FS.nib=null;FS.reel=null;if(!silent)msg("You reel in and tuck the rod away.");}
-function openLog(tab){FS.hazOpen=true;FS.hazTab=tab||FS.hazTab||'status';SFX.haz();
+function openLog(tab){FS.hazOpen=true;FS.jp=null;FS.hazTab=tab||FS.hazTab||'status';SFX.haz();
   const p=G.pen;if(p){p.walking=false;p.tx=p.x;p.ty=p.y;}G.pendingAction=null;G.a2_path=G.a4_path=G.a6_path=G.a9_path=null;
-  msg("HAZ3-L trots over and holds very still. Her screen flickers into a close-up. Three buttons along the top.");}
+  msg("HAZ3-L trots over and holds very still. Her screen flickers into a close-up.");}
 function busy(){return FS.active||FS.hazOpen||!!FS.popup;}
 function click(gx,gy){
   if(FS.popup){afterPopup();return true;}
-  if(FS.hazOpen){for(const b of TABS)if(inR(gx,gy,b)){FS.hazTab=b.id;SFX.haz();return true;}
-    if(FS.hazTab==='status'&&canSend()&&inR(gx,gy,SEND)){FS.hazOpen=false;G.verb=G.a5_verb='use';G.pendingUseItem='haz3l_companion';
-      document.querySelectorAll('.vb').forEach(x=>x.classList.toggle('on',x.dataset.v==='use'));updInv();S.ui();msg("HAZ3-L deployed. Click a target to send her.");return true;}
+  if(FS.hazOpen){for(const b of tabs())if(inR(gx,gy,b)){FS.hazTab=b.id;FS.jp=null;SFX.haz();return true;}
+    if(FS.hazTab==='journal'){const P=journalPages(),n=journalPage(P);
+      if(n>0&&inR(gx,gy,JPREV)){FS.jp=n-1;SFX.haz();return true;}
+      if(n<P.length-1&&inR(gx,gy,JNEXT)){FS.jp=n+1;SFX.haz();return true;}}
     if(!inR(gx,gy,HZ)){FS.hazOpen=false;msg("HAZ3-L's screen goes back to scrolling gibberish.");}return true;}
   if(FS.active){
     if(inR(gx,gy,{x:XBTN.x-3,y:XBTN.y-3,w:XBTN.w+6,h:XBTN.h+6})){stop();return true;}
@@ -8319,7 +8867,7 @@ function frame(dt,t){
   if(FS.hazOpen)drawHazScreen(t);
   drawPopup(t);drawBub(dt);
 }
-return {start,stop,openLog,busy,click,frame,checkTrout,isFishing:()=>FS.active,
+return {start,stop,openLog,busy,click,frame,checkTrout,jourTick,journalPages,drawJournalPanel,journalClick,journalReset,isFishing:()=>FS.active,
   _F:FS,_land:sp=>landFish(typeof sp==='string'?FISH.find(x=>x.id===sp):sp),FISH};   // _F/_land: test hooks
 })();
 
@@ -8328,6 +8876,9 @@ return {start,stop,openLog,busy,click,frame,checkTrout,isFishing:()=>FS.active,
 const FISH_ROOMS=/^area(1|2|3|4|5|6|7|71|8|9)$/;
 function postFrame(dt){
   if(!G||!G.room)return;
+  if(RP.on)rpTick(dt);
+  if(G._frameNo%30===0)FISHING.jourTick();
+  if(G.a5_diagOpen&&!G.a5_diagBackstory&&G.a5_flags.haz3lActive){G.a5_diagOpen=false;FISHING.openLog('status');}   // once she's whole, only her own screen
   if(FISHING.isFishing()&&G.room!==FISHING._F.room)FISHING.stop(true);   // left the area somehow — put the rod away
   if(FISH_ROOMS.test(G.room)&&!G.showIntro)FISHING.checkTrout();
   if(!FISHING.busy())return;
@@ -8663,7 +9214,7 @@ cv.addEventListener('click',e=>{
       doInt63(sp63,'useitem',ui63);return;
     }
     if(sp63&&G.verb!=='walk'){S.ui();doInt63(sp63,G.verb);return;}
-    if(G.verb==='look'&&!sp63){msg("The top of the tree. There is nothing above you but weather.");return;}
+    if(G.verb==='look'&&!sp63){msg("The top of the tree. There is nothing above you but weather.");}
     G.pendingAction=null;G.a63_pendingMount=false;
     a63SetDest(gx63,gy63);
     return;
@@ -8685,11 +9236,11 @@ cv.addEventListener('click',e=>{
       S.ui();
       if(sp62.id==='baby62'&&G.verb==='use'){a62TakeBaby();return;}
       doInt62(sp62,G.verb);
+      if(sp62.id==='lairbranch62'){G.pendingAction=null;G.a62_take=false;a62SetDest(gx62,gy62);}
       return;
     }
     if(G.verb==='look'&&!sp62){
-      msg("Cold up here, and dim. Whatever light is left is coming through a very long way of leaves.");return;
-    }
+      msg("Cold up here, and dim. Whatever light is left is coming through a very long way of leaves.");}
     G.pendingAction=null;
     G.a62_take=false;
     a62SetDest(gx62,gy62);
@@ -8715,8 +9266,7 @@ cv.addEventListener('click',e=>{
       return;
     }
     if(G.verb==='look'&&!sp61){
-      msg("Sunset coming through a hundred feet of leaves. The ground is a very long way down.");return;
-    }
+      msg("Sunset coming through a hundred feet of leaves. The ground is a very long way down.");}
     G.pendingAction=null;
     a61SetDest(gx61,gy61);
     return;
@@ -8749,7 +9299,7 @@ cv.addEventListener('click',e=>{
       a91SetDest(sp91.wx||Math.round(sp91.x+sp91.w/2), sp91.wy||172);
       return;
     }
-    if(G.verb==='look'&&!sp91){msg("The inside of a woven hut, high up in a tree, lit by one small fire and whatever the doorway lets in.");return;}
+    if(G.verb==='look'&&!sp91){msg("The inside of a woven hut, high up in a tree, lit by one small fire and whatever the doorway lets in.");}
     G.pendingAction=null;
     a91SetDest(gx91,gy91);
     return;
@@ -8795,7 +9345,7 @@ cv.addEventListener('click',e=>{
       a71SetDest(sp.wx||Math.round(sp.x+sp.w/2), sp.wy||190);
       return;
     }
-    if(G.verb==='look'&&!sp){msg("A dock, an ocean, and one small red-lit thing sitting on the horizon not moving.");return;}
+    if(G.verb==='look'&&!sp){msg("A dock, an ocean, and one small red-lit thing sitting on the horizon not moving.");}
     G.pendingAction=null;
     a71SetDest(gx,gy);
     return;
@@ -8814,6 +9364,7 @@ cv.addEventListener('click',e=>{
       a71SeqStart();return;
     }
     let sp7=findSpot7(gx7,gy7);
+    if(sp7&&sp7.id==='dock7'&&G.verb==='use'&&!G.pendingUseItem&&gy7>=170){G.pendingAction=null;a7SetDest(215,196);return;}   // out along the planks
     if(sp7&&sp7.lookOnly&&G.verb!=='look')sp7=null;
     if(G.pendingUseItem&&sp7){
       const ui7=G.pendingUseItem;G.pendingUseItem=null;updInv();S.ui();
@@ -8827,7 +9378,7 @@ cv.addEventListener('click',e=>{
       a7SetDest(sp7.wx||Math.round(sp7.x+sp7.w/2), sp7.wy||160);
       return;
     }
-    if(G.verb==='look'&&!sp7){msg("A beach with a village on it, a river at one end and a dock at the other. Nobody is having a good day.");return;}
+    if(G.verb==='look'&&!sp7){msg("A beach with a village on it, a river at one end and a dock at the other. Nobody is having a good day.");}
     G.pendingAction=null;
     a7SetDest(gx7,gy7);
     return;
@@ -8853,7 +9404,7 @@ cv.addEventListener('click',e=>{
       a8SetDest(sp8.wx||Math.round(sp8.x+sp8.w/2), sp8.wy||160);
       return;
     }
-    if(G.verb==='look'&&!sp8){msg("A cliff top with the sea underneath it and the whole north of the world behind it.");return;}
+    if(G.verb==='look'&&!sp8){msg("A cliff top with the sea underneath it and the whole north of the world behind it.");}
     G.pendingAction=null;
     a8SetDest(gx8,gy8);
     return;
@@ -8881,7 +9432,7 @@ cv.addEventListener('click',e=>{
       a9SetDest(sp9.wx||Math.round(sp9.x+sp9.w/2), sp9.wy||180);
       return;
     }
-    if(G.verb==='look'&&!sp9){msg("A village under enormous trees. Fires going, food cooking, and nobody eating any of it.");return;}
+    if(G.verb==='look'&&!sp9){msg("A village under enormous trees. Fires going, food cooking, and nobody eating any of it.");}
     G.pendingAction=null;
     a9SetDest(gx9,gy9);
     return;
@@ -8938,7 +9489,7 @@ cv.addEventListener('click',e=>{
         msg("The canopy is so thick you can barely find the sky. Fruit you don't recognise hangs everywhere, in colours that feel like a warning.");
       else
         msg("Enormous trees, silk hanging off them, and a jungle floor that hums. Somewhere up there is where the spiders live.");
-      S.ui();return;
+      S.ui();
     }
     a6SetDest(gx6,gy6);G.pendingAction=null;
     return;
@@ -9016,7 +9567,7 @@ cv.addEventListener('click',e=>{
     if(G.a33_confirm){a33ConfirmClick(gx33,gy33);return;}
     const sp33=findSpot33(gx33,gy33);
     if(sp33&&G.verb!=='walk'){S.ui&&S.ui();a33SetDestination(sp33.wx||sp33.x+sp33.w/2);G.pendingAction={sp:sp33,v:G.verb};return;}
-    if(G.verb==='look'&&!sp33){msg("A quiet air-pocket cave, glowing softly. Water laps at the pool behind you; the dweller waits at his table.");S.ui&&S.ui();return;}
+    if(G.verb==='look'&&!sp33){msg("A quiet air-pocket cave, glowing softly. Water laps at the pool behind you; the dweller waits at his table.");S.ui&&S.ui();}
     a33SetDestination(gx33);G.pendingAction=null;return;
   }
   if(G.room==='area32'){
@@ -9029,7 +9580,7 @@ cv.addEventListener('click',e=>{
     if(G.verb==='look'&&!sp32){
       if(gy32<70)msg("Deep, hazy blue-green. Now and then a shadow the size of a boat slides through it, unhurried. You decide not to think about it too hard.");
       else msg("Warm shafts of light, coral in colours you don't have names for, and quiet. After the snakes, this is the nicest thing that has happened all day.");
-      S.ui&&S.ui();return;
+      S.ui&&S.ui();
     }
     if(G.verb==='walk'){const wcx=Math.max(A32_MINX,Math.min(A32_MAXX,gx32)),wcy=Math.max(A32_MINY,Math.min(A32_MAXY,gy32));a32SetDestination(wcx,wcy);G.pendingAction=null;return;}
     const cx32=Math.max(A32_MINX,Math.min(A32_MAXX,gx32)), cy32=Math.max(A32_MINY,Math.min(A32_MAXY,gy32));
@@ -9154,6 +9705,7 @@ cv.addEventListener('click',e=>{
       if(G.room==='pod'&&wx>59&&wx<151&&wy<=168){wy=169;}
       if(G.room==='pod'&&!G.seated&&wx>174&&wx<216&&wy>=120&&wy<=174){wy=G.pen.y<120?119:175;}
       if(G.room==='bay'&&G.crateL<40&&wx>100&&wx<172&&wy>=118&&wy<=143){wy=G.pen.y<118?117:144;}
+      if(G.room==='bay')wy=crateBlock(wx,wy);
       G.pendingAction={type:'interact',sp,v:G.verb};G.pen.tx=wx;G.pen.ty=wy;G.pen.walking=true;
     }else doInt(sp,G.verb);
   }else{
@@ -9191,12 +9743,13 @@ cv.addEventListener('click',e=>{
     if(G.room==='pod'&&destX>59&&destX<151&&destY<=168){destY=169;}
     if(G.room==='pod'&&!G.seated&&destX>174&&destX<216&&destY>=120&&destY<=174){destY=G.pen.y<120?119:175;}
     if(G.room==='bay'&&G.crateL<40&&destX>100&&destX<172&&destY>=118&&destY<=143){destY=G.pen.y<118?117:144;}
+    if(G.room==='bay')destY=crateBlock(destX,destY);
     G.pen.tx=destX;G.pen.ty=destY;
     G.pen.walking=true;G.pendingAction=null;
   }
 });
 document.querySelectorAll('.vb').forEach(b=>{
-  b.addEventListener('click',e=>{if(G._msgPaging){msgContinue();e.stopPropagation();return;}document.querySelectorAll('.vb').forEach(x=>x.classList.remove('on'));b.classList.add('on');G.verb=b.dataset.v;if(G.room==='area5')G.a5_verb=b.dataset.v;G.pendingUseItem=null;updInv();S.clk();});
+  b.addEventListener('click',e=>{if(G._msgPaging){msgContinue();e.stopPropagation();return;}document.querySelectorAll('.vb').forEach(x=>x.classList.remove('on'));b.classList.add('on');G.verb=G.a5_verb=b.dataset.v;G.pendingUseItem=null;updInv();S.clk();});
 });
 // Swing arcade buttons (shown only while Penelope is on the swing)
 {const _bp=document.getElementById('btnPump'),_bj=document.getElementById('btnJump');
@@ -9510,6 +10063,9 @@ const DEV_START_HANDLERS = {
     (new URLSearchParams(location.search).get('start')) ||
     (location.hash.match(/start=([\w-]+)/)||[])[1] || null;
   let jump=null;try{jump=sessionStorage.getItem('penelope_jump');sessionStorage.removeItem('penelope_jump');}catch(e){}   // set by the Shift+C hotkey
+  let load=null;try{load=sessionStorage.getItem('penelope_load');sessionStorage.removeItem('penelope_load');}catch(e){}   // a saved game was picked
+  const rec=load?gmRead(+load):null;
+  if(rec){queueMicrotask(()=>gmApply(rec));return;}
   const key = jump || urlOverride || DEV_START;
   if (key && key !== 'bay' && DEV_START_HANDLERS[key]) {
     // Deferred to a microtask so const declarations later in the file
@@ -10275,7 +10831,7 @@ const SP6=[
   {id:'rear_legs_pickup',get n(){return G.a6_rearSeen?'robot appendages':'something in the flowers';},x:204,y:182,w:20,h:10,wx:216,wy:183,
    vis:()=>a6RearLegsHere(),
    look:()=>{G.a6_rearSeen=true;return"Something grey and jointed, lying on the path edge with pollen dusted all over it. Two folded mechanical pieces with connectors at one end. Heavy-looking. Definitely part of something.";},
-   take:()=>{G.a6_rearTaken=true;G.a6_rearSeen=true;G.inv.push('rear_legs');updInv();S.pick();msg("You lift the robot parts out of the dirt. Pollen rains off them. One joint flexes on its own, once, like a stretch. Somebody is missing these.");},
+   take:()=>{G.a6_rearTaken=true;awardOnce('part_rear',3,'robodog');G.a6_rearSeen=true;G.inv.push('rear_legs');updInv();S.pick();msg("You lift the robot parts out of the dirt. Pollen rains off them. One joint flexes on its own, once, like a stretch. Somebody is missing these.");},
    use(){return this.take();}},
   {id:'flower2',n:'the flowers',x:216,y:176,w:26,h:16,wx:228,wy:179,
    look:()=>"A last patch of flowers, tucked beside the south path. The pollen comes off them in little puffs."+(a6RearLegsHere()?" Something grey is lying down in the grass under them.":""),
@@ -10403,7 +10959,7 @@ function drawHov6(){
     ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);ct.setLineDash([]);
   }
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -11613,7 +12169,7 @@ function a61TickBreak(dt){
     B.ang+=dt*(0.30+B.ang*1.5);
     if(B.ang>0.34){B.ph='fall';B.t=0;B.vy=10;B.jolt=0.32;}
   }else if(B.ph==='fall'){
-    G.a61_branchDown=true;
+    G.a61_branchDown=true;awardOnce('branch_down',8,'spider');
     B.vy+=dt*92;B.dy+=B.vy*dt;B.dx+=dt*7;B.ang+=dt*(0.32+B.ang*0.12);
     if(B.dy>245){B.ph='gone';G.a61_spiders=[];}
   }
@@ -12427,7 +12983,7 @@ function a62TickBaby(dt){
     if(u>=1){G.a62_pickup=null;G.a62_babyScale=1;
       G.a62_babyState='carried';G.a62_babyCarried=true;
       showBubble('\u2665',p.x,p.y-34,2.0,'#FF88AA','penelope',()=>({x:G.pen.x,y:G.pen.y-34}));
-      if(!G.a62_scoredBaby){G.a62_scoredBaby=true;award('baby_rescued',8,'spider');}   // MAIN STORYLINE QUEST
+      if(!G.a62_scoredBaby){G.a62_scoredBaby=true;award('baby_rescued',15,'spider');}   // MAIN STORYLINE QUEST
     }
   }
 }
@@ -12476,7 +13032,7 @@ function a62TickFeather(){
   if(Math.hypot(G.pen.x-A62.FEATHER.x,G.pen.y-A62.FEATHER.y)<11){
     G.a62_feather=true;
     if(!G.inv.includes('beautiful_feather')){G.inv.push('beautiful_feather');updInv();S.pick&&S.pick();}
-    award('nest_feather',15,'vyr');
+    award('nest_feather',5,'vyr');
     msg("You climb up to where the spider was sitting and pick it up. A long feather, banded turquoise and green, giving off its own soft light. It weighs nothing at all. Somebody is going to be very glad to see this.");
   }
 }
@@ -12508,6 +13064,7 @@ function a62TickKnock(dt){
     if(K.t>0.55){
       // out of the lair entirely — she lands mid-span in 6.1, inside the danger zone
       G.a62_knock=null;G.penPose=null;
+      if(RP.on){rpLair("Down through the leaves, back up the tree. The spider pretends it wasn't worried.");return;}
       G.room='a62_fall_to_a61';G.a62_fadeAlpha=1;
       initArea61('fromLair');
       G.a61_lairFall={t:0,vx:-80,vy:10,rot:K.rot,b:0};
@@ -13015,7 +13572,7 @@ function a63TickFlight(dt,t){
     p.y+=((ch.y-4)-p.y)*Math.min(1,dt*6);
     if(Math.hypot(ch.x-1-p.x,ch.y-4-p.y)<1.2){
       G.a63_mode='flying';G.a63_wpCount=0;G.a63_wp=null;
-      if(!G.a63_rode){G.a63_rode=true;award('treetop_flight',10,'egg');}
+      if(!G.a63_rode){G.a63_rode=true;award('treetop_flight',5,'egg');}
       showBubble('Okay. Okay!',p.x,p.y-16,1.8,'#FFFF55','penelope',()=>({x:G.pen.x,y:G.pen.y-16}));
       msg("It shuffles round, decides you are acceptable, and steps off the edge of the nest. Click anywhere and it will go there. It gets three of those before it wants its nest back.");
     }
@@ -13435,7 +13992,7 @@ const SP5=[
   {id:'haz3l_head_obj',n:"robot part",x:220,y:173,w:9,h:8,wx:226,wy:178,
    vis:()=>!G.a5_headTaken,
    look:"A robot dog's head. Its visor is dark and slightly cracked. One ear is bent at a sad angle. It stares at nothing. Something about it is unexpectedly affecting.",
-   take:()=>{G.a5_headTaken=true;G.inv.push('haz3l_head');updInv();S.pick();return"You pick up the robot head. Heavier than it looks. The bent ear droops further as you lift it. The neck connector is still intact. You can reattach this.";}
+   take:()=>{G.a5_headTaken=true;awardOnce('part_head',3,'robodog');G.inv.push('haz3l_head');updInv();S.pick();return"You pick up the robot head. Heavier than it looks. The bent ear droops further as you lift it. The neck connector is still intact. You can reattach this.";}
   },
   // flower_patch_a
   {id:'flower_a',n:'the alien flower patch',x:14,y:172,w:34,h:16,wx:32,wy:166,
@@ -15522,7 +16079,7 @@ function drawHov5(){
   }
   ct.setLineDash([]);
   f(C.K,0,193,320,7);
-  const lbl='['+G.a5_verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -16601,7 +17158,7 @@ function initArea5(fromDir){visitArea('5');
   G.a5_screenMode=null;G.a5_screenModeTimer=0;
   G.a5_dotRows=[];G.a5_dotTimer=0;G.a5_dotTotal=0;G.a5_dotCur=0;G.a5_dotCount=0;G.a5_dotTarget=0;
   G.a5_lizard={state:'sitting',peekY:0,climbY:0,everClimbed:false};
-  G.a5_whineT=14;G.a5_consoleUses=0;G.a5_verb='walk';G.a5_hov=null;
+  G.a5_whineT=14;G.a5_consoleUses=0;G.a5_verb=G.verb;G.a5_hov=null;
   G.a5_mbot={active:false,state:'idle',x:244,y:131,timer:0,doneForVisit:false};
   if(fromDir==='fromSouth'){
     // up over the southern lip, in from the bluffs below
@@ -16702,7 +17259,7 @@ const SP4=[
   {id:'front_legs_pickup',n:'robot limbs',x:108,y:161,w:18,h:11,wx:118,wy:176,takeable:true,
    vis:()=>!G.a4_legsTaken,
    look:"Robot parts — a matched pair of jointed struts, folded flat in the grass. Sparks pop from the connectors now and then. They look like they belong to somebody.",
-   take:()=>{G.a4_legsTaken=true;G.inv.push('front_legs');updInv();S.pick();return"You pick up the robot parts. They twitch once in your arms, like something dreaming. The connectors are intact. Somebody is missing these.";}
+   take:()=>{G.a4_legsTaken=true;awardOnce('part_front',3,'robodog');G.inv.push('front_legs');updInv();S.pick();return"You pick up the robot parts. They twitch once in your arms, like something dreaming. The connectors are intact. Somebody is missing these.";}
   },
   {id:'stone_pile',n:'a pile of stones',x:45,y:158,w:13,h:10,wx:62,wy:170,
    look:"A small pile of flat stones at the river's edge, worn smooth and stacked as if someone left them here on purpose. They are aggressively skippable.",
@@ -18548,7 +19105,7 @@ function drawHov4(){
   ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);
   ct.setLineDash([]);
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -18752,7 +19309,7 @@ function a2PlaceStone(item,sp){
     msg("You press the "+invLabel(item)+" against "+sp.n+". The shapes disagree. The mountain waits, politely.");S.err();return;
   }
   const ix=G.inv.indexOf(item);if(ix>=0)G.inv.splice(ix,1);updInv();
-  G.a2_slotsFilled[slotKey]=true;S.reattach();
+  G.a2_slotsFilled[slotKey]=true;S.reattach();awardOnce('stone_placed_'+slotKey,2,'door');
   const left=['tri','dia','cir','sq'].filter(k=>!G.a2_slotsFilled[k]).length;
   if(left===0){
     // The fourth stone. Everyone hold still.
@@ -18870,7 +19427,7 @@ const SP2=[
   {id:'tail_pickup',get n(){return G.a2_tailSeen?'small robot part':'something in the grass';},x:60,y:157,w:18,h:11,wx:72,wy:176,takeable:true,
    vis:()=>a2TailHere(),
    look:()=>{G.a2_tailSeen=true;return"A small grey thing lying in the wheat grass — jointed, spring-loaded, with a connector at one end. It does not belong to any plant. It looks like it belongs to a machine that is missing it.";},
-   take:()=>{G.a2_tailTaken=true;G.a2_tailSeen=true;G.inv.push('haz3l_tail');updInv();S.pick();return"You reach in through the wheat stalks and pull out a small robot part. It twitches once in your hand, then goes still, as if embarrassed.";},
+   take:()=>{G.a2_tailTaken=true;awardOnce('part_tail',3,'robodog');G.a2_tailSeen=true;G.inv.push('haz3l_tail');updInv();S.pick();return"You reach in through the wheat stalks and pull out a small robot part. It twitches once in your hand, then goes still, as if embarrassed.";},
    use(){return this.take();}},
   {id:'flowers2',n:'the spring flowers',x:28,y:100,w:24,h:22,wx:34,wy:114,
    look:()=>"Pink and magenta flowers crowding the spring's source, teal ferns fanned out behind them. They lean very slightly toward the water, like everything here does.",
@@ -18911,7 +19468,7 @@ function drawHov2(){
   ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);
   ct.setLineDash([]);
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -20168,7 +20725,7 @@ function drawHov3(){
   ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);
   ct.setLineDash([]);
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -21957,7 +22514,7 @@ function drawHov32(){
   const sp=G.a32_hov;if(!sp)return;
   ct.setLineDash([2,2]);ct.lineWidth=1;ct.strokeStyle='rgba(255,255,80,0.5)';ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);ct.setLineDash([]);
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;ct.fillStyle=C.yw;ct.font='bold 6px monospace';
+  const lbl=verbLabel(sp)+sp.n;ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
 function initArea32(fromDir){visitArea('32');
@@ -22256,7 +22813,7 @@ function a33SetDestination(x){const p=G.pen;p.tx=Math.max(A33_MINX,Math.min(A33_
 function drawHov33(){
   const sp=G.a33_hov;if(!sp||(G.ck&&G.ck.active)||G.a33_confirm)return;
   ct.setLineDash([2,2]);ct.lineWidth=1;ct.strokeStyle='rgba(255,255,80,0.5)';ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);ct.setLineDash([]);
-  f(C.K,0,193,320,7);const lbl='['+G.verb.toUpperCase()+'] '+sp.n;ct.fillStyle=C.yw;ct.font='bold 6px monospace';
+  f(C.K,0,193,320,7);const lbl=verbLabel(sp)+sp.n;ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
 
@@ -22733,7 +23290,7 @@ function drawHov31(){
   else ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);
   ct.setLineDash([]);
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -25460,7 +26017,7 @@ function drawHov7(){
     ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);ct.setLineDash([]);
   }
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -25598,7 +26155,7 @@ const SP7=[
    look:"Older, taller, a collar of shell around her throat. She's looking out to sea and not really seeing it.",
    use:"She turns, notices you, and manages a small kind nod. Then she goes back to looking at the water.",
    take:"No."},
-  {id:'huts7',n:'the huts',x:44,y:100,w:130,h:46,wx:110,wy:152,
+  {id:'huts7',n:'the huts',x:40,y:78,w:268,h:66,hit:inRects([[41,92,79,128],[89,95,120,121],[110,102,154,144],[154,78,207,121],[224,93,261,129],[277,109,307,137]]),wx:110,wy:152,
    look:"Woven reed walls under big overturned shells. Somebody strung lanterns from the eaves and then stopped lighting them.",
    use:"You are not going to walk into somebody's house uninvited. You have been told about this."},
   {id:'fire7',n:'the cook fire',x:162,y:120,w:30,h:36,wx:176,wy:160,
@@ -25622,20 +26179,20 @@ const SP7=[
   {id:'baskets7',n:'catch baskets',x:226,y:140,w:22,h:14,wx:236,wy:158,
    look:"Woven baskets stacked on the sand with the day's catch still in them. Nobody has come back for it.",
    use:"You are not touching somebody's dinner. Twice now you've had to decide this."},
-  {id:'river7',n:'the river mouth',x:6,y:120,w:52,h:56,wx:62,wy:150,
+  {id:'river7',n:'the river mouth',x:6,y:120,w:52,h:56,hit:(x,y)=>{const c=a7Clamp(x,y);return Math.abs(c.x-x)>.6||Math.abs(c.y-y)>.6;},wx:62,wy:150,
    look:"Fresh water coming down out of the marsh and shoving straight out into the sea. Where they meet the whole thing turns white and confused and keeps arguing about it.",
    use:"You crouch and put a hand in. Cold — properly cold, mountain cold, not sea cold."},
-  {id:'surf7',n:'the surf',x:110,y:168,w:96,h:18,wx:150,wy:174,
+  {id:'surf7',n:'the surf',x:66,y:168,w:134,h:26,hit:(x,y)=>{const c=a7Clamp(x,y);return Math.abs(c.y-y)>.6;},wx:150,wy:174,
    look:"The water comes up the sand and slides back out, over and over, like it's checking something.",
    use:()=>{
      G.a7_surfUses=(G.a7_surfUses||0)+1;
      if(G.a7_surfUses===1)return "You wade in to your ankles. It's colder than it looks and it pulls at your feet on the way out.";
      return "You go in a little further and something in the pull of it tells you no. You listen.";
    }},
-  {id:'dock7',n:'the dock',x:196,y:156,w:34,h:30,wx:212,wy:158,
+  {id:'dock7',n:'the dock',x:196,y:156,w:34,h:38,lookOnly:true,wx:212,wy:158,
    look:"Planks on posts running out into the water. It goes further than you can see from here.",
    use:"You could walk out to the end of that. Not yet \u2014 you don't know what's out there and you're not finding out alone."},
-  {id:'bluff7',n:'the bluff path',x:266,y:110,w:52,h:34,wx:296,wy:146,
+  {id:'bluff7',n:'the bluff path',x:266,y:110,w:52,h:34,lookOnly:true,wx:296,wy:146,
    look:"The sand runs out into rock and the ground climbs away east. There's a track worn through the grass up there.",
    use:"That way's the bluffs. You've been up there."},
   {id:'banyan7',n:'the great tree',x:112,y:56,w:70,h:56,wx:146,wy:130,
@@ -25643,6 +26200,7 @@ const SP7=[
    use:"Too far back to reach, and the village is between you and it."}
 ];
 function findSpot7(gx,gy){if(G._edgeWalk)return null;for(const s of SP7){if(s.vis&&!s.vis())continue;
+  if(s.hit&&!s.hit(gx,gy))continue;
   if(gx>=s.x&&gx<s.x+s.w&&gy>=s.y&&gy<s.y+s.h)return s;}return null;}
 function doInt7(sp,v,useItem){
   if(!sp)return;
@@ -26449,7 +27007,7 @@ function drawHov71(){
     ct.setLineDash([2,2]);ct.lineWidth=1;ct.strokeStyle='rgba(255,255,80,0.5)';
     ct.strokeRect(bx+.5,by+.5,w-1,h-1);ct.setLineDash([]);}
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -28236,7 +28794,7 @@ function a7CutTick(dt,t){
       if(!c.launched){c.launched=true;c.shake=13;}
     }
     if(c.t>2.6){
-      G.a7_cut=null;G.a7_crisis=true;G.a7_cutSeen=true;award('a7_cutscene',5,'mecha');
+      G.a7_cut=null;G.a7_crisis=true;G.a7_cutSeen=true;award('a7_cutscene',2,'mecha');
       msg("The sky closes over where he went. Nobody on the beach says anything. The matriarch is still holding the stone, and looking at the water.");
     }
   }
@@ -30023,7 +30581,7 @@ function drawHov8(){
     ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);ct.setLineDash([]);
   }
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -30064,11 +30622,11 @@ const SP8=[
    use:()=>msg("It's twenty feet up a cliff. You're not throwing anything at it. Probably.")},
   {id:'birds8',n:'birds',x:66,y:14,w:110,h:40,noBox:true,wx:110,wy:142,
    look:()=>a8BirdUse(),use:()=>a8BirdUse()},
-  {id:'ruinsa8',n:'old columns',noBox:true,x:58,y:96,w:68,h:72,wx:100,wy:166,
+  {id:'ruinsa8',n:'old columns',noBox:true,x:58,y:96,w:68,h:72,hit:inRects([[65,107,83,149],[86,100,103,144],[60,158,98,168]]),wx:100,wy:166,
    look:()=>a8RuinsLook(),use:()=>msg("You're not strong enough to move a column. You checked. Twice.")},
   {id:'stump8',n:'a broken stump',noBox:true,x:128,y:128,w:18,h:30,wx:124,wy:160,
    look:()=>a8RuinsLook(),use:()=>msg("You're not strong enough to move a column. You checked. Twice.")},
-  {id:'ruinsb8',n:'a broken arch',noBox:true,x:186,y:96,w:60,h:64,wx:214,wy:164,
+  {id:'ruinsb8',n:'a broken arch',noBox:true,x:186,y:96,w:60,h:64,hit:inRects([[190,104,207,158],[224,104,241,154],[198,96,232,107]]),wx:214,wy:164,
    look:"It was an arch once. Both halves reach for each other and don't quite make it. They've been almost-touching for about a thousand years.",
    use:"If you pushed the two halves together they would not meet. You've measured it with your arms. Twice."},
   {id:'toppled8',n:'a fallen column',noBox:true,x:128,y:155,w:56,h:18,wx:155,wy:174,
@@ -30088,7 +30646,7 @@ const SP8=[
        msg("Grass, all the way north, until it stops being grass and starts being sky. And way out at the edge there are mountains so far away they've gone the wrong colour.");}
      else if(G.a8_plainsUses===2)msg("The pod came down somewhere out there. It looks so small from here. Everything does.");
      else msg("Mom would love this bit. You're going to tell her about this bit first.");}},
-  {id:'cleft8',n:'a cleft in the rock',x:136,y:96,w:38,h:24,noBox:true,wx:154,wy:124,
+  {id:'cleft8',n:'a cleft in the rock',x:136,y:96,w:38,h:24,noBox:true,lookOnly:true,wx:154,wy:124,
    look:()=>{
      G.a8_cleftUses=(G.a8_cleftUses||0)+1;
      if(G.a8_cleftUses===1)
@@ -30098,6 +30656,7 @@ const SP8=[
    look:"The path climbs east and keeps climbing. There are trees up there — big ones. Bigger than any tree has business being."}
 ];
 function findSpot8(gx,gy){if(G._edgeWalk)return null;for(const s of SP8){if(s.vis&&!s.vis())continue;
+  if(s.hit&&!s.hit(gx,gy))continue;
   if(gx>=s.x&&gx<s.x+s.w&&gy>=s.y&&gy<s.y+s.h)return s;}return null;}
 
 function a8OpenCloseup(k){G.a8_closeup=k;G.a8_closeupA=0;}
@@ -31111,7 +31670,7 @@ function a9CutTick(dt,t){
     a9Mum().st='sit';
     G.pen.tx=G.pen.x;G.pen.ty=G.pen.y;G.pen.walking=false;
     msg("The village is very quiet now. Somebody needs to do something about this, and you appear to be the only somebody standing here.");
-    if(!G.a9_scoredSeen){G.a9_scoredSeen=true;award('a9_cutscene',5,'spider');}
+    if(!G.a9_scoredSeen){G.a9_scoredSeen=true;award('a9_cutscene',2,'spider');}
   }
 }
 function a9Wrap(s,n){
@@ -31492,7 +32051,7 @@ function drawHov9(){
     ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);ct.setLineDash([]);
   }
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
@@ -31574,7 +32133,7 @@ function doInt9(sp,v,useItem){
 }
 function a9ElderTalk(){
   G.a9_elderInvited=true;                   // the switchover happens up in the hut
-  if(!G.a9_scoredElder){G.a9_scoredElder=true;award('elder_talk',10,'spider');}
+  if(!G.a9_scoredElder){G.a9_scoredElder=true;award('elder_talk',3,'spider');}
   msg("The Elder looks at you for a long moment. \"You are not from the trees,\" he says. \"You are not from anywhere I know. Come up. There are things you should be told, and I am too old to shout them.\"");
   G.waitClick=true;G.waitMsg='';G.waitFn=()=>a9EnterHut();
 }
@@ -32198,13 +32757,13 @@ function a91SceneStep(){
     G.a91_scene=null; G.a91_elder.talk=false;
     G.a91_scenePlayed=true;
     G.a9_elderTalked=true; G.knowsEvilRobot=true;   // tribal switchover #1 of 3
-    if(!G.a91_scored){G.a91_scored=true;award('elder_backstory',10,'spider');}
+    if(!G.a91_scored){G.a91_scored=true;award('elder_backstory',5,'spider');}
     msg("He settles back against the wall and closes his eyes. The conversation, as far as he is concerned, is complete.");
     return;
   }
   if(L.who==='choice'){S9.line=null;S9.choice=0;msg("");return;}
   if(L.who==='gloves'){
-    if(!G.inv.includes('spidersilk_gloves')){G.inv.push('spidersilk_gloves');updInv();S.pick();awardOnce('spidersilk_gloves',5,'spider');}
+    if(!G.inv.includes('spidersilk_gloves')){G.inv.push('spidersilk_gloves');updInv();S.pick();awardOnce('spidersilk_gloves',3,'spider');}
     const s="He presses a folded pair of pale gloves into your hands. They grip your fingers slightly, and each other, and everything.";
     S9.line={who:'elder',lines:a9Wrap(s,26)}; msg(s); return;
   }
@@ -32353,7 +32912,7 @@ function drawHov91(){
     ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);ct.setLineDash([]);
   }
   f(C.K,0,193,320,7);
-  const lbl='['+G.verb.toUpperCase()+'] '+sp.n;
+  const lbl=verbLabel(sp)+sp.n;
   ct.fillStyle=C.yw;ct.font='bold 6px monospace';
   ct.fillText(lbl,Math.max(1,(320-ct.measureText(lbl).width)/2),199);
 }
