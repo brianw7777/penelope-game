@@ -3,7 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Penelope">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACM0lEQVR42u3doU7DQBzA4StBFQvvAeEVQKGLmuARkEgkr4BD4E6jmMaR8R5g0cWSlTTkujt69PvkkmWh++XfHb1uTXt4HOAnew4B4kAciANxIA7EgTgQB+JAHCAOxIE4EAfiQBzUYd8hqN3n+2brkYOjE5MDpxXEgTgQB/Vr0u5byfcJ+eHjLdOfeuUOHZMDcSAOxIE4CP//2squ1iZDXddvPRJjk+lZmByIA3EgDsSBOBAH4kAciAPEQSiyEyyffDvB5m+4Vy3fjjuTA3EgDsSBOAjush+1WvDa5DdHo+TaxORAHIgDcSAOxIE4EAfiQBwgDkKF32DcPd8t9s1Yn9+YHDitIA7EgThAHIgDcSAOxIE4CK6tEKr8BUmTA3EgDsSBOLBama5J2kPVJ+06K/lau5J2t77JgTgQB+JAHFitTFdyLdAv5s4akwNxIA7EgTgQB+JAHIgDcSAOCDO7tvI4+D3E+4Kv/hrXCc867c6KHQ2TA6cVxIE4EAdWKyHDPdrzl2/dYXIgDsQB4kAcTNa0f/r//IvBOojvnpJWhS+rW5MDpxXEgTgQB8FOsGlijN6DEW22lYjJgTgQB+JAHFitMEXJtYnJgTgQB+JAHIgDcSAOxIE4QByIA3EgDsSBOBAH4kAciAPEgTgQB+JAHIgDcSAOxIE4EAeIA3EgDsRBWOZ3gl16C0Zdmxw4rSAOxIE4EAeIA3EgDsSBOBAH4kAciANxgDgQB+JAHIgDcSAOKvUFTdxBWfwbFdMAAAAASUVORK5CYII=">
 <title>Penelope & The Escape Pod — A Game by Finn & Dad</title>
+<meta name="claude:search" content="A point-and-click adventure game in the style of 1990s Sierra games. Tap or click to walk, look at and use things, collect items and solve puzzles as a girl and her tiny pet explore an alien planet after a crash landing. Pixel art, sound, saved games, a journal with hints, and arcade sequences. Works on phones, tablets and computers.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#111;display:flex;justify-content:center;align-items:flex-start;height:100vh;overflow:hidden;padding:20px;font-family:'Courier New',monospace;box-sizing:border-box;}
@@ -18,12 +25,42 @@ canvas{display:block;width:100%;height:auto;cursor:crosshair;image-rendering:pix
 #sep{width:1px;background:#5555FF}
 #inv{flex:1;display:flex;align-items:flex-start;align-content:flex-start;flex-wrap:wrap;gap:6px;padding:4px 10px;overflow-x:hidden;overflow-y:auto;max-height:180px}
 .ii{background:#000077;border:1px solid #5555FF;padding:6px 10px;cursor:pointer;white-space:nowrap;color:#FFFF55;font:13px 'Courier New',monospace}.ii:hover{background:#000099}.ii-sel{background:#005500;border-color:#55FF55;color:#AAFFAA}
+#hudx{display:none}
+.touch,.touch body{height:var(--h,100%);overflow:hidden;overscroll-behavior:none;background:#000}
+.touch body{position:fixed;inset:0 0 auto 0;padding:0;display:block;touch-action:manipulation}
+.touch *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.touch #g{border:none;max-width:none;width:100%;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.touch #view{flex:1 1 0;min-height:0;position:relative;overflow:hidden;background:#000;touch-action:none}
+.touch #view canvas{position:absolute;left:0;top:0;touch-action:none;transform-origin:0 0}
+.touch #hudx{position:absolute;left:0;right:0;top:0;background:#0000AA;color:#fff;align-items:center;gap:12px;padding:0 10px;font:bold 15px 'Courier New',monospace;white-space:nowrap;overflow:hidden;pointer-events:none}
+.touch #hudx span:first-child{color:#FFFF55}
+.touch #msg{height:112px;padding:7px 12px;font-size:17px;line-height:1.35}
+.touch .vb,.touch .sb{padding:0 22px;min-height:58px;font-size:20px}
+.touch .ii{display:flex;align-items:center;padding:0 14px;min-height:42px;font-size:15px}
+.touch #inv{align-items:center;align-content:center;padding:6px 10px}
+/* upright phone: buttons in a row, inventory in a strip you can swipe */
+.phone:not(.side) .vb,.phone:not(.side) .sb{flex:1;min-height:50px;padding:0;order:1}
+.phone #sep{display:none}
+.phone:not(.side) #inv{order:2;flex:0 0 100% !important;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;height:54px;border-top:1px solid #5555FF;touch-action:pan-x;align-content:stretch}
+.phone:not(.side) #inv *{touch-action:pan-x;flex:none}
+.phone #inv>span:not(.ii){display:none}
+/* phone on its side: picture on the left, everything else beside it */
+.side #g{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.side #view{grid-row:1/3;height:100%}
+.side #msgw{min-height:0}.side #msg{height:100%;font-size:15px;border:none;border-left:1px solid #0000AA;padding:6px 10px}
+.side #bot{border-left:1px solid #0000AA}
+.side .vb,.side .sb{flex:1;padding:0;min-height:46px;font-size:16px;letter-spacing:0;order:1}
+.side #inv{order:2;flex:0 0 100% !important;height:112px;max-height:112px;overflow-y:auto;overflow-x:hidden;border-top:1px solid #5555FF;align-content:flex-start;gap:5px;padding:6px;touch-action:pan-y}
+.side #inv *{touch-action:pan-y}.side .ii{min-height:36px;padding:0 9px;font-size:13px}
+/* tablet held upright: the picture at full width, and the spare room goes to the words */
+.tall #view{flex:none;height:calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right))/1.6)}
+.tall #msgw{flex:1;min-height:0}.tall #msg{height:100%;padding:16px 20px}
 </style>
 </head>
 <body>
 <div id="g">
-<canvas id="c" width="640" height="400"></canvas>
-<div style="position:relative;"><div id="msg"></div><div id="msgclick" onclick="if(G._msgPaging){msgContinue();}" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer;z-index:10;"></div></div>
+<div id="view"><canvas id="c" width="640" height="400"></canvas><div id="hudx"><span></span><span></span></div></div>
+<div id="msgw" style="position:relative;"><div id="msg"></div><div id="msgclick" onclick="if(G._msgPaging){msgContinue();}" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer;z-index:10;"></div></div>
 <div id="bot">
 <button class="vb" data-v="look">Look</button>
 <button class="vb on" data-v="use">Use</button>
@@ -37,9 +74,100 @@ canvas{display:block;width:100%;height:auto;cursor:crosshair;image-rendering:pix
 <div id="pageoverlay" onclick="msgContinue()" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:9999;cursor:pointer;"></div>
 <script>
 const cv=document.getElementById('c'),ct=cv.getContext('2d');
+// ═══ PHONES AND TABLETS (v1.83) ══════════════════════════════════════════
+// Nothing in here runs on a computer. The game keeps drawing its whole 320×200 picture into the canvas;
+// on an upright phone that canvas is simply shown bigger than the screen, and slid left and right.
+// The rest of the game asks the canvas where it is and how big: it is told its own pixel size, and every
+// tap is translated into those pixels before anything else sees it, so no other code knows about the zoom.
+let MSG_BASE=17;                                                          // size of the words under the picture
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+const CAM={x:0,k:1,fitK:1,viewW:0,viewH:0,zoomable:false,zoom:false,held:false,drag:null,swallow:0,css:''};
+const cvReal=()=>Element.prototype.getBoundingClientRect.call(cv);
+if(TOUCH){
+  cv.getBoundingClientRect=()=>({left:0,top:0,x:0,y:0,width:cv.width,height:cv.height,right:cv.width,bottom:cv.height});
+  document.documentElement.classList.add('touch');
+}
+// the part of the picture that can be seen, in game units: speech stays inside it (all of it on a computer)
+function camSpan(w){if(!TOUCH||!CAM.zoom)return [2,318];const v=CAM.viewW/CAM.k;return w>v-4?[2,318]:[Math.max(2,CAM.x+2),Math.min(318,CAM.x+v-2)];}
+function touchLayout(){
+  const H=document.documentElement,W=innerWidth,T=innerHeight,small=Math.min(W,T)<600,side=small&&W>T;
+  H.classList.toggle('phone',small);H.classList.toggle('side',side);H.classList.toggle('tall',!small&&T>W);MSG_BASE=small?17:21;H.style.setProperty('--h',T+'px');
+  const g=document.getElementById('g'),v=document.getElementById('view');g.style.width='';
+  if(side)v.style.width=Math.round(Math.min(T*1.6,W-210))+'px';else v.style.width='';
+  CAM.viewW=v.clientWidth;CAM.viewH=v.clientHeight;
+  CAM.fitK=Math.min(CAM.viewW/320,CAM.viewH/200);CAM.k=CAM.viewH/200;
+  CAM.zoomable=small&&!side&&CAM.k>CAM.fitK*1.12;if(!CAM.zoomable)CAM.k=CAM.fitK;
+  const pw=Math.min(1280,Math.max(640,Math.round(320*CAM.k*(devicePixelRatio||1)))),ph=Math.round(pw/1.6);
+  if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;ct.imageSmoothingEnabled=false;}
+  CAM.css='';if(CAM.ready)camPlace(0,true);
+}
+// close up while she's out and about; the whole picture whenever something is going on
+function camWide(){
+  if(CAM.zoomable&&(GM.mode==='menu'||GM.mode==='champ')&&!GM.ask)return false;      // these boxes are narrow enough to show large
+  if(!CAM.zoomable||GM.mode||G.showIntro||G.invPopup||G.rosePopup||G.talkLock||G.waitClick||FISHING.busy())return true;
+  if(!/^(bay|pod|area(1|11|2|3|31|32|33|4|5|6|61|7|71|8|9|91)(_fadein)?)$|_to_|^a1fade$/.test(G.room))return true;       // cutscenes, arcades, the spider's lair, the chick's nest
+  if(G.a5_cutscene&&/^area[45]/.test(G.room)||G.a5_diagOpen||G.a2_doorSeq||G.a3_riddle||a3SwingActive()||G.a31_cutscene||G.a31_portrait||G.a33_confirm||(G.ck&&G.ck.active)
+    ||G.a7_cut||G.a8_closeup||G.a9_cut||G.a9_ret||G.a9_escort||G.a91_scene||G.hatchClosing||(G.room==='area1'&&G.a1&&G.a1.opening))return true;
+  return ['a1fly','a11wait','a11talk','a11lift','a2desc','a2talk','a2bye','a2kq','a2wr','a2wrgo'].includes(G.vyrRet);
+}
+function camPlace(dt,snap){
+  const wide=camWide(),vis=CAM.viewW/CAM.k,max=Math.max(0,320-vis),p=G.pen;
+  if(CAM.zoom!==!wide){CAM.zoom=!wide;CAM.held=false;snap=true;}
+  if(G.room!==CAM.room){if(!/_to_|_fadein$/.test(G.room)||/_fadein$/.test(G.room)){snap=true;CAM.held=false;}CAM.room=G.room;}
+  if(CAM.zoom){
+    if(GM.mode){CAM.x=max/2;CAM.held=false;}
+    if(p.walking&&!CAM.drag)CAM.held=false;                               // looked around by hand? the view comes back once she moves
+    if(!CAM.held&&!CAM.drag&&!GM.mode){
+      const aim=p.walking?p.x+Math.max(-24,Math.min(24,p.tx-p.x)):p.x,lo=aim-vis*.68,hi=aim-vis*.32;       // she may wander the middle; near an edge it slides
+      let to=snap?p.x-vis/2:Math.max(lo,Math.min(hi,CAM.x));to=Math.max(0,Math.min(max,to));
+      CAM.x=snap?to:CAM.x+(to-CAM.x)*Math.min(1,dt*4.5);
+    }
+    CAM.x=Math.max(0,Math.min(max,CAM.x));
+  }
+  const k=CAM.zoom?CAM.k:CAM.fitK,x=CAM.zoom?-CAM.x*k:(CAM.viewW-320*k)/2,y=(CAM.viewH-200*k)/2;
+  const css='width:'+(320*k).toFixed(1)+'px;height:'+(200*k).toFixed(1)+'px;transform:translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
+  if(css!==CAM.css){CAM.css=css;cv.style.cssText=css;}
+  // the blue bar along the top slides away with the picture, so its words are repeated over it
+  const h=document.getElementById('hudx'),want=CAM.zoom?G.score+'|'+(GM.title||'')+'|'+k:'';
+  if(h.dataset.t!==want){h.dataset.t=want;h.style.display=want?'flex':'none';if(want){h.style.height=Math.ceil(11*k)+'px';h.children[0].textContent='SCORE:'+G.score;h.children[1].textContent=GM.title||'';}}
+}
+const tapWords=s=>TOUCH&&typeof s==='string'?s.replace(/\b([Cc])lick(?= (to|anywhere|yourself|outside|the|a|on|straight|it|her|him|where)\b)/g,(m,c)=>c==='C'?'Tap':'tap'):s;
+function camTick(dt){if(TOUCH){CAM.ready=true;camPlace(dt,false);}}
+// a tap that only just misses something tiny still counts (nothing is stolen from anything it did hit)
+function tapFinder(){const F={bay:findSpot,pod:findSpot,area2:findSpot2,area3:findSpot3,area31:findSpot31,area32:findSpot32,area33:findSpot33,area4:findSpot4,area5:findSpot5,area6:findSpot6,area61:findSpot61,area62:findSpot62,area63:findSpot63,area7:findSpot7,area71:findSpot71,area8:findSpot8,area9:findSpot9,area91:findSpot91};return F[G.room];}
+function tapNudge(x,y){
+  const F=tapFinder();if(!F||GM.mode||G.showIntro||FISHING.busy()||G.waitClick||G.invPopup||F(x,y)||hazAt(x,y))return null;
+  const k=cvReal().width/320,reach=Math.min(9,13/k);                      // about a fingertip's slop, never more than 9 game units
+  for(let r=1.5;r<=reach;r+=1.5)for(let a=0;a<12;a++){const X=x+Math.cos(a*Math.PI/6)*r,Y=y+Math.sin(a*Math.PI/6)*r,s=F(X,Y);
+    if(s&&!s.lookOnly&&Math.min(s.w,s.h)*k<28&&s.w<40&&s.h<40)return [X,Y];}
+  return null;
+}
+if(TOUCH){
+  const toCanvas=e=>{                                                     // first in line for every event: screen position → canvas pixels
+    if(e._mapped||e.clientX==null)return;const r=cvReal(),X=(e.clientX-r.left)/r.width*cv.width,Y=(e.clientY-r.top)/r.height*cv.height;
+    let x=X,y=Y;if(e.type==='click'&&e.target===cv){const n=tapNudge(X*320/cv.width,Y*200/cv.height);if(n){x=n[0]*cv.width/320;y=n[1]*cv.height/200;}}
+    Object.defineProperty(e,'_mapped',{value:true});Object.defineProperty(e,'clientX',{value:x});Object.defineProperty(e,'clientY',{value:y});};
+  window.addEventListener('click',e=>{
+    if(e.target===cv&&performance.now()<CAM.swallow){e.stopImmediatePropagation();e.preventDefault();return;}          // that was a drag, not a tap
+    wakeSound();toCanvas(e);},true);
+  for(const ev of ['mousedown','mouseup'])window.addEventListener(ev,toCanvas,true);
+  window.addEventListener('mousemove',e=>e.stopImmediatePropagation(),true);          // a finger can't hover: no outlines left behind after a tap
+  const v=document.getElementById('view');
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(Math.abs(v.clientWidth-CAM.viewW)>1||Math.abs(v.clientHeight-CAM.viewH)>1)touchLayout();}).observe(v);   // the inventory grew a row, or the phone was turned
+  v.addEventListener('touchstart',e=>{CAM.drag=e.touches.length===1&&CAM.zoom&&!GM.mode?{x0:e.touches[0].clientX,cam:CAM.x,on:false}:null;},{passive:true});
+  v.addEventListener('touchmove',e=>{const D=CAM.drag;if(!D||!CAM.zoom)return;const dx=e.touches[0].clientX-D.x0;
+    if(!D.on&&Math.abs(dx)>10)D.on=true;if(D.on){CAM.held=true;CAM.x=D.cam-dx/CAM.k;e.preventDefault();}},{passive:false});
+  const end=()=>{if(CAM.drag&&CAM.drag.on)CAM.swallow=performance.now()+350;CAM.drag=null;};
+  v.addEventListener('touchend',end);v.addEventListener('touchcancel',end);
+  for(const ev of ['gesturestart','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});      // no accidental page zoom
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeSound();});
+}
+// a phone call or another app stops the sound ('interrupted' on iPhones); the next tap brings it back
+function wakeSound(){if(AC&&AC.state!=='running'&&AC.state!=='closed')try{AC.resume().catch(()=>{});}catch(e){}}
 
 // Resize canvas pixel buffer to match display size — smooth continuous scaling
 function resizeCanvas(){
+  if(document.documentElement.classList.contains('touch')){touchLayout();return;}
   const g=document.getElementById('g');
   // Temporarily remove fixed width so g can report its natural fluid width
   g.style.width='';
@@ -90,7 +218,7 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v1.82';
+const VERSION='v1.83';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
   GM.title=title;                                    // what a saved game is called
@@ -205,7 +333,7 @@ function tickRide(dt){
     if(G.rideCount===1)awardOnce('rose_rides_haz3l',3,'egg');
   }
 }
-const MSG_BASE=17,MSG_MIN=9;
+const MSG_MIN=TOUCH?14:9;                              // never tiny on a phone: long lines get a second page instead
 function msgFits(el){
   // Measure true content height by temporarily allowing scroll
   el.style.overflowY='scroll';
@@ -217,6 +345,7 @@ function msg(s){
   if(typeof s==='string'&&s.startsWith('HAZ3-L says')&&typeof S!=='undefined'&&S.haz)S.haz();
   // a click-through talk owns the message box: anything else that speaks up waits its turn
   if(typeof G!=='undefined'&&G.talkLock&&!G._talkSay&&s){(G.talkQ=G.talkQ||[]).push(s);return;}
+  s=tapWords(s);
   if(typeof G!=='undefined')G._lastMsg=s;
   const el=document.getElementById('msg');
   el.textContent=s;
@@ -240,7 +369,7 @@ function msgPage(){
   el.style.fontSize=MSG_MIN+'px';
   el.textContent=full;
   if(msgFits(el)){G._msgFull=null;return;}
-  const suffix=' ...(click to continue)';
+  const suffix=tapWords(' ...(click to continue)');
   let lo=0,hi=full.length;
   while(lo<hi-1){
     const mid=Math.floor((lo+hi)/2);
@@ -1674,7 +1803,7 @@ function drawIntro(){
   ];
   lines.forEach((l,i)=>{ct.fillStyle=l===''?C.K:i>13?C.yw:C.cy;ct.fillText(l,160,40+i*9);});
   ct.fillStyle=C.mg;ct.font='bold 7px monospace';
-  ct.fillText('[ click anywhere to begin ]',gmHasSaves?88:160,gmHasSaves?182:185);
+  ct.fillText(tapWords('[ click anywhere to begin ]'),gmHasSaves?88:160,gmHasSaves?182:185);
   if(gmHasSaves){const b=GM_INTRO;ct.fillStyle='#FFFFFF';ct.fillRect(b.x,b.y,b.w,b.h);ct.fillStyle='#0000AA';ct.fillRect(b.x+1,b.y+1,b.w-2,b.h-2);
     ct.fillStyle='#FFFF55';ct.fillText('Restore a saved game',b.x+b.w/2,b.y+8);}
   ct.textAlign='left';
@@ -5041,7 +5170,7 @@ function vrDrawSpeech(){
   ct.font='bold 7px monospace';
   const lineH=8,top=an.y-(S2.lines.length-1)*lineH;
   S2.lines.forEach((ln,i)=>{const tw=ct.measureText(ln).width;
-    const x=Math.max(2,Math.min(318-tw,Math.round(an.x-tw/2))),y=Math.max(20,Math.round(top+i*lineH));
+    const [sl,sr]=camSpan(tw),x=Math.max(sl,Math.min(sr-tw,Math.round(an.x-tw/2))),y=Math.max(20,Math.round(top+i*lineH));
     ct.fillStyle='#000000';ct.fillText(ln,x+1,y+1);ct.fillStyle=col;ct.fillText(ln,x,y);});
 }
 function a11Revive(){
@@ -5533,6 +5662,7 @@ function routeTick(dt){
 }
 
 function loop(ts){
+  camTick(Math.min((ts-lastT)/1000,.05)||0);
   if(GM.mode){lastT=ts;gmDraw();requestAnimationFrame(loop);return;}      // a save/restore box is up: everything waits
   const dt=Math.min((ts-lastT)/1000,.05);lastT=ts;
   G.__t=ts/1000;
@@ -8079,7 +8209,8 @@ function gmApply(rec,inPlace){
 }
 function gmRestore(i){
   const rec=gmRead(i);if(!rec)return;
-  try{sessionStorage.setItem('penelope_load',String(i));location.reload();}
+  try{sessionStorage.setItem('penelope_load',String(i));location.reload();
+    setTimeout(()=>{try{sessionStorage.removeItem('penelope_load');}catch(e){}gmClose();gmApply(rec,true);},1500);}      // still here? then this page may not reload itself: put the game back without it
   catch(e){gmClose();gmApply(rec,true);}
 }
 function gmRestart(){
@@ -8554,7 +8685,7 @@ function drawPopup(t){
   wrap(sp.desc,27).forEach((l,i)=>tx(l,x+87,y+23+i*8,'#3A2A14',6,null,true));
   const ql=wrap('"'+sp.pen+'"',40);ql.forEach((l,i)=>tx(l,x+10,y+84+i*8,'#5A2A6A',6,null,true));
   if(sp.id==='nemesis')tx('(Rose is hiding behind your leg.)',x+10,y+84+ql.length*8+1,'#8A5A3A',6,null,true);
-  tx(sp.id==='trout'?'click to close':'click to let it go',x+w/2,y+h-5,'#8A7A5A',6,'center',true);
+  tx(sp.id==='trout'?tapWords('click to close'):tapWords('click to let it go'),x+w/2,y+h-5,'#8A7A5A',6,'center',true);
 }
 
 const HZ={x:16,y:16,w:288,h:172};
@@ -8729,7 +8860,7 @@ function drawJournalBody(tx,G0){
 function hazText(s,x,y,c,sz,al){ct.font='600 '+((sz||7)+1)+'px "Trebuchet MS", Verdana, Arial, sans-serif';ct.textAlign=al||'left';ct.fillStyle=c||'#fff';ct.fillText(s,x,y);ct.textAlign='left';}
 function drawJournalPanel(){                                              // the same journal from the GAME menu, before or without HAZ3-L
   f('#3A3E46',HZ.x-4,HZ.y-4,HZ.w+8,HZ.h+8);f('#1E2228',HZ.x-2,HZ.y-2,HZ.w+4,HZ.h+4);f('#061008',HZ.x,HZ.y,HZ.w,HZ.h);
-  hazText("PENELOPE'S JOURNAL",HZ.x+14,HZ.y+17,'#3AFF6A',8);hazText('click outside to close',HZ.x+HZ.w-4,HZ.y+16,'#2A8A3A',6,'right');
+  hazText("PENELOPE'S JOURNAL",HZ.x+14,HZ.y+17,'#3AFF6A',8);hazText(tapWords('click outside to close'),HZ.x+HZ.w-4,HZ.y+16,'#2A8A3A',6,'right');
   drawJournalBody(hazText,HZ.y+28);
 }
 function journalClick(gx,gy){                                             // true = handled, false = clicked outside
@@ -8747,7 +8878,7 @@ function drawHazScreen(t){
   f('#FF3A2A',HZ.x+HZ.w-8,HZ.y+4,2,2,Math.floor(t*1.4)%2?1:0.3);
   if(FS.hazTab==='fish'&&!G.fishTalked)FS.hazTab='status';
   tabs().forEach(b=>{const on=FS.hazTab===b.id;f(on?'#3AFF6A':'#0E3A16',b.x,b.y,b.w,b.h);tx(b.n,b.x+b.w/2,b.y+9,on?'#061008':'#3AFF6A',7,'center');});
-  tx('click outside to close',HZ.x+HZ.w-4,HZ.y+16,'#2A8A3A',6,'right');
+  tx(tapWords('click outside to close'),HZ.x+HZ.w-4,HZ.y+16,'#2A8A3A',6,'right');
   const G0=HZ.y+28;
   if(FS.hazTab==='status'){
     tx('> status.exe',HZ.x+12,G0+8,'#3AFF6A',7);
@@ -8820,7 +8951,7 @@ function drawBub(dt){const B=FS.bub;if(!B||FS.hazOpen||FS.popup)return;B.t+=dt;i
   const a=Math.min(1,B.t*4,(B.dur-B.t)*3);ct.globalAlpha=a;
   ct.font='bold 7px monospace';const w=ct.measureText(B.text).width;
   const hx=G.a5_haz3lX||160,hy=(G.a5_haz3lY||150)-26;
-  const bx=FS.active?cl(BTN.x+BTN.w+8,2,316-w-6):cl(hx-w/2-3,2,316-w-6), by=FS.active?BTN.y+2:cl(hy,14,180);   // while fishing: beside SET HOOK
+  const bx=FS.active?cl(BTN.x+BTN.w+8,2,316-w-6):cl(hx-w/2-3,camSpan(w+6)[0],camSpan(w+6)[1]-w-8), by=FS.active?BTN.y+2:cl(hy,14,180);   // while fishing: beside SET HOOK
   f('#061008',bx,by,w+6,10);f('#3AFF6A',bx,by,w+6,1);f('#3AFF6A',bx,by+9,w+6,1);
   ct.fillStyle='#3AFF6A';ct.textAlign='left';ct.fillText(B.text,bx+3,by+8);ct.globalAlpha=1;}
 
@@ -8917,7 +9048,8 @@ cv.addEventListener('click',e=>{
   const ed=EDGE_ROOMS[G.room];if(!ed||G.showIntro||G._msgPaging||G.waitClick||G.invPopup)return;
   const r=cv.getBoundingClientRect(),gx=(e.clientX-r.left)*320/r.width,gy=(e.clientY-r.top)*200/r.height;
   const top=EDGE_TOP[G.room];
-  const hit=(ed.includes('l')&&gx<=5)||(ed.includes('r')&&gx>=314)||(ed.includes('b')&&gy>=194)||(top&&gy>=11&&top(gx,gy));
+  const ez=TOUCH&&!(tapFinder()&&tapFinder()(gx,gy))?7:0;                 // fingers need a wider edge to walk off by
+  const hit=(ed.includes('l')&&gx<=5+ez)||(ed.includes('r')&&gx>=314-ez)||(ed.includes('b')&&gy>=194)||(top&&gy>=11&&top(gx,gy));
   if(!hit||G.verb==='walk'&&!G.pendingUseItem)return;
   const sv=G.verb,sv5=G.a5_verb,su=G.pendingUseItem;
   G.verb='walk';G.a5_verb='walk';G.pendingUseItem=null;G._edgeWalk=true;
@@ -16051,7 +16183,7 @@ function drawBubbles5(){
     const bsz=b.size||7;
     ct.font='bold '+bsz+'px monospace';
     const tw=ct.measureText(b.text).width;
-    const tx=Math.max(2,Math.min(318-tw,Math.round(b.headX-tw/2)));
+    const [sl,sr]=camSpan(tw),tx=Math.max(sl,Math.min(sr-tw,Math.round(b.headX-tw/2)));
     const ty=Math.max(20+(bsz-7),Math.round(b.headY)-newerCount*lineH);
     ct.fillStyle='#000000';
     ct.fillText(b.text,tx+(bsz>12?2:1),ty+(bsz>12?2:1));
