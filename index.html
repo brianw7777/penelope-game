@@ -235,7 +235,7 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v2.26';
+const VERSION='v2.27';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
   GM.title=title;                                    // what a saved game is called
@@ -496,9 +496,31 @@ function on(){                                               // is there anythin
   if(!Q)try{AC=new (window.AudioContext||window.webkitAudioContext)();Q=mk(AC);}catch(e){return false;}
   return true;
 }
-const wake=()=>{touched=true;if(on()&&AC.state!=='running'&&!document.hidden)AC.resume().catch(()=>{});};
+// iPhones and iPads (v2.27). Sound made from scratch counts as a ringtone there, so the silent switch mutes it. Two ways to be
+// treated like a music app instead: ask for it, and keep a silent recording going, which moves the whole page to the music channel.
+const IOS=/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+let hush=null,hushOK=false;
+const asMusic=()=>{try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}};
+function silence(){                                          // one second of nothing at all, as a recording
+  const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,x)=>{for(let i=0;i<x.length;i++)b[o+i]=x.charCodeAt(i);};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+  let x='';for(const q of b)x+=String.fromCharCode(q);return 'data:audio/wav;base64,'+btoa(x);
+}
+function hushOn(){
+  if(!IOS||document.hidden)return;
+  if(!hush){hush=document.createElement('audio');hush.setAttribute('playsinline','');hush.setAttribute('x-webkit-airplay','deny');hush.disableRemotePlayback=true;hush.loop=true;hush.preload='auto';hush.src=silence();}
+  if(hush.paused){const p=hush.play();if(p)p.then(()=>{hushOK=true;},()=>{hushOK=false;});}
+}
+asMusic();
+// A finger coming DOWN isn't allowed to start sound on a touchscreen. A finger lifting, or a click, is.
+const wake=e=>{if(e&&e.type==='pointerdown'&&e.pointerType&&e.pointerType!=='mouse')return;const first=!Q;touched=true;asMusic();hushOn();if(!on())return;
+  if(AC.state!=='running'&&!document.hidden)AC.resume().catch(()=>{});
+  if(IOS&&(first||AC.state!=='running'))try{const o=AC.createBufferSource();o.buffer=AC.createBuffer(1,1,22050);o.connect(AC.destination);o.start(0);}catch(x){}};      // the first thing played inside a tap unlocks the rest
 for(const e of ['pointerdown','touchend','click','keydown'])window.addEventListener(e,wake,true);
-document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume().catch(()=>{});});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(hush)hush.pause();if(AC)AC.suspend();}else{hushOn();if(AC)AC.resume().catch(()=>{});}});
+// for the Sound page on a phone, so there's something to read out if it still says nothing
+let ckV=0,moving=false;setInterval(()=>{if(AC){moving=AC.currentTime>ckV;ckV=AC.currentTime;}},500);
+const status=()=>!AC?'not started':AC.state!=='running'?'waiting ('+AC.state+')':!moving?'stuck':'playing'+(IOS?', '+((navigator.audioSession&&navigator.audioSession.type==='playback')?'music mode':'ringer mode')+(hushOK?' + backup':''):'');
 function set(k,v){OPT[k]=v?1:0;try{localStorage.setItem('penelope_sound4',JSON.stringify(OPT));}catch(e){}if(Q)Q[k].gain.setTargetAtTime(v?LV[k]:0,AC.currentTime,.08);}
 
 // ── instruments: (mixer, where to, pitch, when, how long, how loud) ──
@@ -667,7 +689,7 @@ function feed(){                                             // a third of a sec
   if(P&&P.left<=0&&now>P.end+1.2){const p=P;P=null;rest=p.cue?60:150+Math.random()*90;setTimeout(()=>{try{p.g.disconnect();}catch(e){}},2500);}
 }
 setInterval(feed,90);
-return {bus:()=>Q?Q.sfx:null,LIVE,all:false,hear,OPT,LV,TUNES,INS,mk,on,set,play,stop,notes,hit,env,osc,hiss,lp,vib,last,get Q(){return Q;},get P(){return P;},get rest(){return rest;},set rest(v){rest=v;},n:0,dim:0,dst(){return this.dim?Q.amb:Q.sfx;},
+return {status,bus:()=>Q?Q.sfx:null,LIVE,all:false,hear,OPT,LV,TUNES,INS,mk,on,set,play,stop,notes,hit,env,osc,hiss,lp,vib,last,get Q(){return Q;},get P(){return P;},get rest(){return rest;},set rest(v){rest=v;},n:0,dim:0,dst(){return this.dim?Q.amb:Q.sfx;},
   _touch:()=>{touched=true;return on();}};
 })();
 function snd(fr,d,v,t,dl){v=v||.08;t=t||'square';dl=dl||0;
@@ -9538,7 +9560,7 @@ function gmDraw(){
     I.forEach(b=>{if(b.id==='back'){button(b);return;}const on=same(b)&&b.ok;R(on?'#FFFFFF':'#000088',b.x,b.y,b.w,b.h);T(b.ok?b.r.t:'???',b.x+6,b.y+10,on?'#0000AA':(b.ok?'#FFFFFF':'#7777DD'),7);});
   }else if(GM.mode==='acc'){accDraw(I,R,T,box,button,same);
   }else if(GM.mode==='sound'){
-    box(16,22,288,154,'SOUND');T('Tunes you have heard. '+(TOUCH?'Tap':'Click')+' one to play it.',160,70,'#AAAAFF',6,'center');
+    box(16,22,288,154,'SOUND');T('Tunes you have heard. '+(TOUCH?'Tap':'Click')+' one to play it.',160,70,'#AAAAFF',6,'center');if(TOUCH)T('Sound is '+AU.status()+'.',160,40.5,'#AAAAFF',5,'center');
     I.forEach(b=>{if(b.id!=='tune'){button(b);return;}const on=same(b)&&b.ok,pl=AU.P&&AU.P.id===b.i;if(on)R('#FFFFFF',b.x,b.y,b.w,b.h);
       T((pl?'\u266A ':'')+(b.ok?AU.TUNES[b.i].n:'???'),b.x+4,b.y+7.4,on?'#0000AA':pl?'#FFFF55':b.ok?'#FFFFFF':'#7777DD',6);});
   }else if(GM.mode==='champ'){
