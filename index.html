@@ -250,7 +250,7 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v2.32';
+const VERSION='v2.37';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
   GM.title=title;                                    // what a saved game is called
@@ -8180,9 +8180,9 @@ function loop(ts){
     if(!G.a6_climb&&!G.a6_bushLand){const cc=a6Clamp(p.x,p.y);p.x=cc.x;p.y=cc.y;}
     // ── exits ──
     if(G.a6_climb||G.a6_bushLand){/* no edge exits while climbing, or mid-fall */}
-    else if(p.y<=A6_TRAIL.topY+1){
+    else if(p.y<=A6_TRAIL.topY+2.5){           // v2.37: a walk can end 1.5 short of its target, so +1 sometimes left her standing at the top
       G.room='a6_to_a3_fade';G.a6_fadeAlpha=0;p.y=A6_TRAIL.topY+3;p.ty=p.y;p.walking=false;G.a6_path=null;
-    }else if(p.x<=A6_LEFTX+1&&!a6OnTrail(p.y)){
+    }else if(p.x<=A6_LEFTX+2.5&&!a6OnTrail(p.y)){
       G.room='a6_to_a5_fade';G.a6_fadeAlpha=0;p.x=A6_LEFTX+2;p.tx=p.x;p.walking=false;G.a6_path=null;
     }else if(p.y>=A6_MAXY-3&&p.x>=192&&p.x<=236){
       G.room='a6_to_a9_fade';G.a6_fadeAlpha=0;
@@ -11945,7 +11945,9 @@ cv.addEventListener('click',e=>{
         msg(lookAround("Enormous trees, silk hanging off them, and a jungle floor that hums. Somewhere up there is where the spiders live."));
       S.ui();
     }
-    a6SetDest(gx6,gy6);G.pendingAction=null;
+    if(G.verb!=='look'&&a6NorthAt(gx6,gy6))a6SetDest(A6_TRAILX,A6_TRAIL.topY);
+    else a6SetDest(gx6,Math.max(A6_MINY,gy6));   // trees and sky: stay on the grass
+    G.pendingAction=null;
     return;
   }
   if(G.room==='area3'){
@@ -12754,8 +12756,19 @@ function a6NorthTrailArt(t){
   const g=ct.createLinearGradient(0,96,0,150); g.addColorStop(0,'#587a4a'); g.addColorStop(1,'#2e4a26');
   ct.fillStyle=g; ct.beginPath();ct.moveTo(186,100);ct.lineTo(210,100);ct.lineTo(220,150);ct.lineTo(176,150);ct.closePath();ct.fill();
   for(let i=0;i<8;i++){a6f('#7e9a68',186+((i*13)%30),104+i*5,2,2,.5);}   // stepping-stone hint on the trail
+  // v2.37: a worn dirt track up the middle, matching the south path, so it reads as a way out
+  for(let y=100;y<152;y++)a6TrackRow(y,1);
   // framing foliage around the trail mouth
   a6ell(A6P.farHi,176,104,12,16); a6ell(A6P.farHi,222,104,12,16);
+}
+// the track carries on over the tree roots and out onto the grass, where it fades away (v2.37)
+function a6TrailFoot(){for(let y=144;y<170;y++)a6TrackRow(y,y<160?1:(170-y)/10);}
+// one row of the track: narrow and far away at the top, winding, wide at her feet
+function a6TrackRow(y,a){
+  const u=(y-100)/70,w=2.6+u*u*15,c=198+Math.sin(u*5.6)*5*(.45+u*.55);
+  a6f('#a8875a',c-w,y,w*2,1,a);a6f('#c6a674',c-w*.6,y,w*1.1,1,.6*a);
+  a6f('#7c603e',c-w,y,1.2,1,.8*a);a6f('#7c603e',c+w-1.2,y,1.2,1,.8*a);
+  if(y%5===0){const q=a6nz(y,3.7);a6f('#8a6c48',c+q*w*.7,y,1+u*2.4,1,.8*a);}
 }
 // ── the huge a6Trees ──
 function a6Trunk(x,wTop,wBot,t){
@@ -13121,6 +13134,8 @@ function a6PenScale(y){
   return 0.7806+(A6_FARSCALE-0.7806)*u;
 }
 function a6OnTrail(y){return y<A6_MINY;}
+// v2.37: a click anywhere on the trail means "leave that way", not "walk part of the way up it and stop"
+function a6NorthAt(x,y){if(y>A6_TRAIL.botY+6)return false;const sp=a6TrailSpan(Math.max(A6_TRAIL.topY,y)),m=y>A6_TRAIL.botY?0:22;return x>=sp[0]-m&&x<=sp[1]+m;}
 function a6Clamp(x,y){
   if(y<A6_MINY){                                   // north corridor
     y=Math.max(A6_TRAIL.topY,y);
@@ -13268,7 +13283,7 @@ const SP6=[
    use:()=>a6TouchStrand('short')},
   {id:'bush6',n:'the big bush',x:136,y:134,w:46,h:32,wx:150,wy:174,noBox:true,
    look:"A big soft bush right under the canopy. It looks like it would catch someone. Not that you're planning anything."},
-  {id:'trail6',n:'the north trail',x:176,y:100,w:44,h:50,wx:198,wy:154,noBox:true,lookOnly:true,
+  {id:'trail6',n:'the north trail',x:164,y:97,w:68,h:54,wx:198,wy:154,noBox:true,lookOnly:true,
    look:"A trail winds north between the trees. Way off in the distance: stone cliffs, and a sky doing something spectacular."},
   {id:'trunk6',n:'the huge trunk',x:274,y:0,w:46,h:180,wx:238,wy:182,noBox:true,
    look:"This trunk is wider than the escape pod. The undergrowth around its foot is a solid wall. Nothing is getting through there."},
@@ -13450,7 +13465,7 @@ function a6Bake(){
     A6_PHASE='p1'; const p1=layer(()=>a6DeepJungle(0));
     A6_PHASE='p2'; const p2=layer(()=>{a6DeepJungle(0);a6NorthTrailArt(0);});
     A6_PHASE=null;
-    const mid=layer(()=>{a6Ground(0);a6Trees(0);});
+    const mid=layer(()=>{a6Ground(0);a6Trees(0);a6TrailFoot();});
     const c0 =layer(()=>a6Canopy(0));
     const c1 =layer(()=>a6Canopy(2.4));
     ct.setTransform(1,0,0,1,0,0);ct.clearRect(0,0,W,H);
@@ -15433,7 +15448,8 @@ function initArea62(fromDir){visitArea('62');
               swipeDir:-1,prog:0,struck:false};
     G.a62_leapY=0;G.a62_depart=null;
   }else{G.a62_sp=null;G.a62_depart={ph:'gone',t:0};G.a62_leapY=0;}
-  if(G.a62_babyCarried){G.a62_babyState='carried';G.a62_babyBound=false;G.a62_babySmile=true;}
+  if(G.a62_babyCarried||G.a9_babyHome){G.a62_babyState='carried';   // on her back, or already home with its mother: never back on the web
+    G.a62_babyBound=false;G.a62_babySmile=true;}
   else{G.a62_babyState='web';G.a62_babyBound=true;G.a62_babySmile=false;
        G.a62_babyPos.x=A62.BABY.x;G.a62_babyPos.y=A62.BABY.y;}
   G.a62_babyClimb=false;
@@ -16141,7 +16157,7 @@ function drawArea6(t){
     drawHaz3lCompanion(t);
     G.hazScaleOverride=null;
   }
-  if(A6_BAKE)a6Blit(A6_BAKE.mid); else {a6Ground(t);a6Trees(t);}
+  if(A6_BAKE)a6Blit(A6_BAKE.mid); else {a6Ground(t);a6Trees(t);a6TrailFoot();}
   a6Silk(t);
   a6Web(t);
   const objs=[
@@ -31634,16 +31650,19 @@ function a7Say(c){
 }
 const A7_CUT_LAND={x:138,y:162};
 const A7_CUT_DROP=1.1, A7_CUT_TALK=2.5;
-const A7_SCRIPT=[
-  {who:'robot',    s:"BLURBIANS! Hear me! I have travelled a considerable distance and I have a very short list."},
-  {who:'robot',    s:"On it is one item. The blue spirit stone. Hand it over."},
-  {who:'matriarch',s:"It is not ours to give. It was left with us to keep."},
-  {who:'robot',    s:"Everyone says that. Every single time. It is the same sentence in a different mouth."},
-  {who:'robot',    s:"So look out at the water instead. Go on. Look."},
-  {who:'robot',    s:"That is MECHALOBSTER. He is mine, he is enormous, and he is extremely patient."},
-  {who:'robot',    s:"You have until sundown. The stone, or he comes ashore and there is no village left to keep anything in."},
+const A7_SCRIPT=[                        // "Have You Eaten?", Brian's pick (v2.35)
+  {who:'robot',s:"BLURBIANS! Tremble! I have come for the blue spirit stone!"},
+  {who:'matriarch',s:"You've come such a long way. Have you eaten? There is soup."},
+  {who:'robot',s:"I do not want SOUP. I want the STONE."},
+  {who:'matriarch',s:"It's fish soup."},
+  {who:'robot',s:"...What kind of fish?"},
+  {who:'matriarch',s:"Lanterneel... it is quite delicious."},
+  {who:'robot',s:"NO. You're doing a thing. You're being nice, and it's making me late."},
+  {who:'matriarch',s:"The stone stays here, dear. It was left with us to keep."},
+  {who:'robot',s:"Then look at the WATER! That is MECHALOBSTER. He is mine, and he hasn't eaten EITHER."},
+  {who:'robot',s:"You have until sundown. The stone, or he comes ashore and flattens every hut on this beach."},
   {who:'matriarch',s:"\u2026"},
-  {who:'robot',    s:"That landed. I could tell that landed."}
+  {who:'robot',s:"...Is it a thick soup? No. Don't tell me. SUNDOWN."}
 ];
 function a7CutStart(){
   G.a7_cut={t:0,line:-1,wait:false,say:null,rb:null,dust:[],shake:0,
@@ -34458,15 +34477,17 @@ function a9DrawRobot(x,y,t,st,prog){
   for(let i=0;i<4;i++)a9f(A9_RP.redB,-5+i*3,-34+crouch,2,3,(st==='talk'?1:pulse)*(0.5+0.5*Math.sin(t*7+i)));
   a9f(A9_RP.d0,-17,-46+crouch,7,9); a9f(A9_RP.d2,-16,-45+crouch,5,7);
   a9f(A9_RP.d0,10,-46+crouch,7,9);  a9f(A9_RP.d2,11,-45+crouch,5,7);
-  const gest=(st==='talk')?Math.sin(t*2.2)*3:0;
+  // upper arm hangs from the shoulder; the forearm and claw turn around the elbow, so they can never come apart (v2.34)
   [[-15,-1],[13,1]].forEach((a,i)=>{
-    const sw=(i?gest:-gest);
-    a9f(A9_RP.d1,a[0],-40+crouch,4,12);
-    a9f(A9_RP.d0,a[0]-1,-29+crouch+Math.round(sw),6,4);
-    a9f(A9_RP.d2,a[0]+(i?-1:1),-27+crouch+Math.round(sw),4,10);
-    a9f(A9_RP.d3,a[0]+(i?-2:0),-18+crouch+Math.round(sw*1.3),6,4);
-    a9f(A9_RP.d0,a[0]+(i?-2:0),-15+crouch+Math.round(sw*1.3),2,3);
-    a9f(A9_RP.d0,a[0]+(i?1:3),-15+crouch+Math.round(sw*1.3),2,3);
+    const ang=(st==='talk')?0.42+0.34*Math.sin(t*2.6+i*2.1):0;
+    a9f(A9_RP.d1,a[0],-40+crouch,4,13);
+    ct.save();ct.translate(a[0]+2,-27+crouch);ct.rotate(i?-ang:ang);
+    a9f(A9_RP.d2,-2,0,4,10);
+    a9f(A9_RP.d3,-3,9,6,4);
+    a9f(A9_RP.d0,-3,12,2,3);
+    a9f(A9_RP.d0,1,12,2,3);
+    ct.restore();
+    a9f(A9_RP.d0,a[0]-1,-29+crouch,6,4);
   });
   a9f(A9_RP.d0,-3,-50+crouch,6,5);
   a9f(A9_RP.d1,-9,-60+crouch,18,11); a9f(A9_RP.d2,-8,-59+crouch,16,9);
