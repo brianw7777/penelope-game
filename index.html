@@ -250,7 +250,7 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v2.40';
+const VERSION='v2.41';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
   GM.title=title;                                    // what a saved game is called
@@ -9437,7 +9437,7 @@ const ACC_PTS={
  ship:{hatch_key:2,crates_moved:2,hatch_unlocked:5,pod_launched:5,egg_window:3},
  1:{visit_1:2,visit_11:2,a1_summit:5,a1_ring:1,a1_chirp:1,a1_chirrup_pee:3,a1_chirrup_poop:3,a1_mint:2,a11_view:1,a11_thunder:3,vyr_revive:10,vyr_escape:20,vyr_escape_nohit:5,vyr_bigbat:15,vyr_bigbat_untouched:5,vyr_bullseye:3,vyr_webripper:3,fish_puffling:2,fish_sandsqueak:2,fish_mistfin:2,fish_tumble:2,fish_nymph:2},
  2:{visit_2:2,vyr_yellow:25,stone_placed_tri:2,stone_placed_dia:2,stone_placed_cir:2,stone_placed_sq:2,door_opened:25,part_tail:3,spring_water:3,egg_glow:3,egg_volcano:5},
- 3:{visit_3:2,visit_31:2,visit_32:2,visit_33:2,riddles_solved:20,red_stone:5,checkers_win:15,dw_stones:5,dw_way:5,dw_four:5,dw_dice:5,dw_mancala:5,dw_dots:5,dw_reversi:5,dw_snake:5,dw_hum:5,dweller_champion:5,dw_gold:5,landhorse_egg:15,landhorse_hatched:15,fish_trout:5,egg_swing:3,egg_motes:3},
+ 3:{visit_3:2,visit_31:2,visit_32:2,visit_33:2,riddles_solved:20,red_stone:5,checkers_win:15,dw_stones:5,dw_way:5,dw_four:5,dw_dice:5,dw_mancala:5,dw_dots:5,dw_reversi:5,dw_snake:5,dw_hum:5,dw_fig:5,dweller_champion:5,dw_gold:5,landhorse_egg:15,landhorse_hatched:15,fish_trout:5,egg_swing:3,egg_motes:3},
  4:{visit_4:2,part_front:3,robot_cat_cleared:10,berry_spark:3,berry_stink:3,berry_speed:3,lucky_frog:3,fish_flapjack:2,fish_pebblejaw:2,fish_greenbeard:2,fish_cling:2,fish_glasstail:2,egg_monster:3,egg_moon:5},
  5:{visit_5:2,part_head:3,haz3l_reactivated:25,egg_hair:3},
  6:{visit_6:2,visit_61:2,visit_62:2,visit_63:2,part_rear:3,branch_down:8,pibblet_home:10,baby_rescued:15,spider_escape:10,nest_feather:5,vertigo:4,treetop_found:5,treetop_flight:5,egg_butterfly:3,toot_hatched:10,arcade_1:5,arcade_2:5,arcade_3:5,arcade_4:5,arcade_5:5,arcade_6:5,arcade_gold:5},
@@ -25501,7 +25501,8 @@ const LIST=[
  {id:'dots',n:'Dots and Boxes',pts:5,how:[['GOAL','Claim more boxes than the dweller. There are 15, so 8 wins.'],['YOUR TURN','Tap between two dots to draw a line there.'],['CLAIMING','Draw the fourth side of a box and it\u2019s yours. Then you MUST draw another line. One turn can win you lots of boxes in a row!'],['WATCH OUT','Don\u2019t draw the third side of a box unless you have to. He\u2019ll finish it, and then he goes again.']]},
  {id:'reversi',n:'Reversi',pts:5,how:[['GOAL','Have the most shells of your color when the board is full.'],['YOUR TURN','Tap a green dot to put down a blue shell. You can only go where you trap red shells in a straight line between your new shell and another blue one.'],['FLIPPING','Every red shell you trap turns blue. Lines can go across, up and down, and diagonally, all at once.'],['TIPS','Corners can never be flipped, so grab them. If you can\u2019t trap anything, your turn is skipped.']]},
  {id:'snake',n:'Snake and Landhorses',pts:5,how:[['TWO SIDES','One snake against four tiny landhorses. Pick a side below. Everybody moves one square diagonally, and nobody gets taken.'],['THE SNAKE','moves in any direction. It wins by getting past the herd to the far row.'],['THE LANDHORSES','only move forward, one of them each turn. They win by boxing the snake in so it can\u2019t move at all.'],['TIPS','Snake: look for a gap. Landhorses: stay side by side and don\u2019t leave one.'],['YOUR TURN','Tap a piece of yours, then a lit-up square. The snake goes first.']]},
- {id:'hum',n:'The Humming Stones',pts:5,how:[['GOAL','Learn the whole tune, one note at a time.'],['HIS TURN','He plays a few notes on his crystals. Tall ones are low, short ones are high. Watch and listen.'],['YOUR TURN','Tap the same crystals in the same order. Get it right and the tune grows by one note.'],['SLIPS','You have three lamps. Every wrong note puts one out. HEAR IT AGAIN works once each round.'],['AT THE END','The cave plays you the whole tune. Then make up your own, and he tries to copy it.'],['HOW HARD?','Easy: four crystals. Hard: five, longer tunes. Very Very Hard: they stay dark. Use your ears!']]}
+ {id:'hum',n:'The Humming Stones',pts:5,how:[['GOAL','Learn the whole tune, one note at a time.'],['HIS TURN','He plays a few notes on his crystals. Tall ones are low, short ones are high. Watch and listen.'],['YOUR TURN','Tap the same crystals in the same order. Get it right and the tune grows by one note.'],['SLIPS','You have three lamps. Every wrong note puts one out. HEAR IT AGAIN works once each round.'],['AT THE END','The cave plays you the whole tune. Then make up your own, and he tries to copy it.'],['HOW HARD?','Easy: four crystals. Hard: five, longer tunes. Very Very Hard: they stay dark. Use your ears!']]},
+ {id:'fig',n:'Twelve Little Figures',pts:5,how:[['GOAL','Remember who lit up, and in what order.'],['HIS TURN','He taps a few of his twelve carvings and they light up, one after another. Watch closely.'],['YOUR TURN','Tap the same figures in the same order. The ones you have found stand along the bottom.'],['IT GROWS','Get it right and he adds one more to the end of the line.'],['SLIPS','You have three lamps. Every wrong figure puts one out. SHOW ME AGAIN works once each round.'],['HOW HARD?','Easy: up to six. Hard: up to eight, and faster. Very Very Hard: he moves them around each time!']]}
 ];
 const byId=id=>LIST.find(g=>g.id===id);
 const rec=()=>{const d=G.dw=G.dw||{won:{},lost:{}};if(G.ck_won)d.won.checkers=1;d.lost.checkers=Math.max(d.lost.checkers||0,G.ck_lossCount||0);return d;};
@@ -25510,10 +25511,10 @@ const open=i=>{if(i<=0)return true;if(i>=LIST.length)return false;const d=rec(),
 const DN=['EASY','HARD','VERY VERY HARD'],di=()=>{const d=rec();return d.di==null?0:d.di;},pk=(...a)=>a[di()],slip=(...a)=>Math.random()<a[di()];
 const md=()=>{const d=rec();if(!d.md){d.md={};for(const g of LIST)d.md[g.id]=[d.won[g.id]?1:0,0,0];}for(const g of LIST)d.md[g.id]=d.md[g.id]||[0,0,0];return d.md;};      // a win from before there were medals counts as a bronze on Easy
 // how good was that? [gold, silver, what the number is]. Bigger is better, except where it says fewer.
-const MED={hum:[0,1,'slips',1],stones:[3,5,'drones left',1],way:[60,30,'squares ahead'],checkers:[7,4,'shells left'],four:[9,14,'shells used',1],dice:[20,10,'points ahead'],mancala:[12,5,'pebbles ahead'],dots:[11,9,'boxes'],reversi:[26,21,'shells'],snake:[10,13,'turns',1],herd:[19,24,'turns',1]};
+const MED={fig:[0,1,'slips',1],hum:[0,1,'slips',1],stones:[3,5,'drones left',1],way:[60,30,'squares ahead'],checkers:[7,4,'shells left'],four:[9,14,'shells used',1],dice:[20,10,'points ahead'],mancala:[12,5,'pebbles ahead'],dots:[11,9,'boxes'],reversi:[26,21,'shells'],snake:[10,13,'turns',1],herd:[19,24,'turns',1]};
 const medal=(id,v)=>{const m=MED[id],b=(x,y)=>m[3]?x<=y:x>=y;return b(v,m[0])?3:b(v,m[1])?2:1;};
 const mline=id=>{const m=MED[id];return 'GOLD: win with '+m[0]+(m[3]?' '+m[2]+' or fewer':m[2].includes('ahead')?' or more '+m[2]:m[2]==='shells left'?' or more shells left':' or more '+m[2]);};
-function give(id,key,v){const m=medal(key,v),M2=md();M2[id][di()]=Math.max(M2[id][di()],m);if(LIST.every(g=>Math.max(...M2[g.id])===3))awardOnce('dw_gold',5,'egg');return {m,t:key==='hum'?(v?v+(v>1?' slips':' slip'):'no slips'):v+' '+MED[key][2]};}
+function give(id,key,v){const m=medal(key,v),M2=md();M2[id][di()]=Math.max(M2[id][di()],m);if(LIST.every(g=>Math.max(...M2[g.id])===3))awardOnce('dw_gold',5,'egg');return {m,t:key==='hum'||key==='fig'?(v?v+(v>1?' slips':' slip'):'no slips'):v+' '+MED[key][2]};}
 const result=(o,x,y)=>{twlMedal(x,y,1.5,o.m);T(MDCOL[o.m][3],x+13,y-2,MDCOL[o.m][1],8);T(o.t,x+13,y+6,'#cfe6ff',5.8);};
 let s=null,B={},M=[-9,-9],pick0=null;
 const R=n=>Math.floor(Math.random()*n),any=a=>a[R(a.length)];
@@ -25540,7 +25541,7 @@ const reach=(x,y,fn)=>{s.arm={x,y,t:0,fn,hit:false};};
 const busy=()=>s.q.length>0||!!s.arm;
 const yours=()=>s.turn==='you'&&!s.over&&!busy();
 const turn=(w,st)=>{s.turn=w;s.status=st||(w==='you'?s.G.ask:'The dweller is thinking...');if(w==='him')wait(.7,()=>s.G.ai());};
-const WIN={hum:"\u201CYou have very good ears,\u201D he says. \u201CI counted them. Two.\u201D",way:"\u201CYou took the short way round,\u201D he says. \u201CI did not know there was one.\u201D",stones:"\u201CWe did it,\u201D he says. \u201CWE. I have not used that word in a very long time.\u201D",four:"\u201CFour. In a row. I was watching the other row.\u201D He looks delighted.",dice:"\u201CGreedy,\u201D he says, fondly. \u201CThe good kind.\u201D",mancala:"He counts your pebbles. Then he counts them again. \u201CHm. Yes. Well done.\u201D",dots:"\u201CSo many boxes,\u201D he says. \u201CWhat will you keep in them?\u201D",reversi:"\u201CI had that corner,\u201D he says. \u201CFor nearly a whole minute.\u201D",snake:"\u201CIn six hundred years,\u201D he says, \u201Cnobody has tried THAT.\u201D"};
+const WIN={fig:"\u201CYou remembered all of them,\u201D he says. \u201CThey will be so pleased. I will tell them tonight.\u201D",hum:"\u201CYou have very good ears,\u201D he says. \u201CI counted them. Two.\u201D",way:"\u201CYou took the short way round,\u201D he says. \u201CI did not know there was one.\u201D",stones:"\u201CWe did it,\u201D he says. \u201CWE. I have not used that word in a very long time.\u201D",four:"\u201CFour. In a row. I was watching the other row.\u201D He looks delighted.",dice:"\u201CGreedy,\u201D he says, fondly. \u201CThe good kind.\u201D",mancala:"He counts your pebbles. Then he counts them again. \u201CHm. Yes. Well done.\u201D",dots:"\u201CSo many boxes,\u201D he says. \u201CWhat will you keep in them?\u201D",reversi:"\u201CI had that corner,\u201D he says. \u201CFor nearly a whole minute.\u201D",snake:"\u201CIn six hundred years,\u201D he says, \u201Cnobody has tried THAT.\u201D"};
 const LOSE2=["\u201CThe robot wins. It doesn\u2019t even look happy about it.\u201D","\u201CWe lost together. That is still the better way to lose.\u201D","\u201CSo many drones. Next time we save a berry.\u201D"];
 const LOSE=["\u201CYou play like someone who has opinions about dessert.\u201D","\u201CVery close. In the way that a moon is close to another moon.\u201D","\u201CAgain? I have time. I have mostly time.\u201D","\u201CThat was a move. It definitely was a move.\u201D"];
 function over(r){
@@ -25650,7 +25651,7 @@ const stones=(()=>{const CS=['y','b','r','g'],NM={y:'WINDRUSH',b:'PRINCESS',g:'C
       // buttons
       if(yours()){if(P==='draw')btn('draw','DRAW A CARD',72,178,80,'go');else if(P==='act'){let x=6;for(const [w,l,W] of [['s','PLACE STONE',55],['z','ZAP A DRONE',55],['g','USE ROSE',44]])if(opt(w).length){btn('a_'+w,l,x,178,W,'go');x+=W+3;}btn('a_e','END TURN',x,178,44);}else if(P.startsWith('pick'))btn('a_b','GO BACK',6,178,48);}
     },
-    val:()=>CS.reduce((a,c)=>a+st.dr[c],0),_sim:()=>({fresh,pull,order,acts,doA,won,choose,worst,LV,get st(){return st;},set st(v){st=v;}}),_card:card,_drn:drn,_gem:gem,_art:art,_im:im};})();
+    val:()=>CS.reduce((a,c)=>a+st.dr[c],0),_sim:()=>({fresh,pull,order,acts,doA,won,choose,worst,LV,get st(){return st;},set st(v){st=v;}}),_card:card,_drn:drn,_gem:gem,_art:art,_im:im,_spr:spr};})();
 // ═══ THE LONG WAY ROUND ═══   follow the colors from the crash site to the Ancient Door. A draw-a-card race.
 // Cards: y b r g p o = go to the next square of that color. y2 = the one after it. L0-L5 = go straight to that place, forward or BACK.
 const way=(()=>{
@@ -25840,6 +25841,57 @@ const hum=(()=>{
     label:()=>won()?(st.ph==='make'?'YOUR TUNE':st.ph==='copy'?'HIS TURN':'YOU GOT IT!'):st.ph==='listen'||st.ph==='intro'?'LISTEN':st.ph==='ok'?'YES!':st.ph==='oops'?'OOPS':null,
     quit(){const w=won()&&!s.over;hiss2();if(w)over('win');},
     val:()=>st.slips,_crystal:(i,x,h,g,t)=>crystal(i,x,h,g,t),_st:()=>st,_SONG:SONG,_setup:setup,_X:X};})();
+// ═══ TWELVE LITTLE FIGURES ═══   he taps his carvings one after another, you tap them back in the same order, and the line grows by one.
+const fig=(()=>{
+  // k: which one. c: its light. up: its note, all from one five-note scale so any order sounds all right.
+  const F=[['pen','Penelope','#38d0c8'],['rose','Rose','#ff9ac0'],['haz','HAZ3-L','#7dff8a'],['wr','Windrush','#FFD24A'],['prin','the princess','#4AA8FF'],['chief','the chief','#4FD06A'],['golem','the stone golem','#E8504A'],['lob','Mechalobster','#ff7a3a'],['drone','a drone','#c8d4e4'],['lolly','the lollipop','#ff4a68'],['berry','a spark berry','#fff06a'],['pod','the escape pod','#a88cf0']];
+  const NOTE=[60,62,64,67,69,72,74,76,79,81,84,86],LV=[{from:2,to:6,gap:.72},{from:3,to:8,gap:.56},{from:3,to:8,gap:.56,mix:1}],SLIPS=3;
+  const CW=52.5,CH=40,CX=c=>33+c*CW,CY=r=>62+r*CH;                             // feet of whoever stands in column c, row r
+  let st;
+  const at=p=>[CX(p%4),CY(p>>2)],pos=i=>{const a=at(st.old[i]),b=at(st.place[i]),u=ckEase(Math.min(1,st.mv));return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u-Math.sin(u*Math.PI)*(4+i%3*3)];};
+  const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const make=n=>{const o=[];while(o.length<n){const v=R(12);if(v!==o[o.length-1]&&o.filter(x=>x===v).length<2)o.push(v);}return o;};
+  const tone=i=>{if(!AU.on())return;AU.n++;const q=AU.Q,t=AC.currentTime+.01,f=440*Math.pow(2,(NOTE[i]-69)/12);AU.INS.kal(q,q.sfx,f,t,.6,.17);AU.INS.box(q,q.sfx,f*2,t,.4,.03);};
+  const lit=(i,bad)=>{st.glow[i]=1;st.bad=bad?i:-1;};
+  // ── the carvings. feet at x,y; k=1 is about 24 tall ──
+  function who(i,x,y,k,t){const n=F[i][0],sp=(a,h)=>GAMES.stones._spr(a,x,y,h*k);
+    if(n==='pen'){const m=GAMES.stones._im('ps');if(m.width){const q=ct.imageSmoothingEnabled;ct.imageSmoothingEnabled=false;ct.drawImage(m,24,16,72,120,x-7.5*k,y-25*k,15*k,25*k);ct.imageSmoothingEnabled=q;}}
+    else if(n==='rose'){const m=GAMES.stones._im('rose');if(m.width){const q=ct.imageSmoothingEnabled;ct.imageSmoothingEnabled=false;ct.drawImage(m,12,4,20,36,x-6.4*k,y-23*k,12.8*k,23*k);ct.imageSmoothingEnabled=q;}}
+    else if(n==='haz')sp('hz0',21);else if(n==='wr')GAMES.stones._art('y',x,y,1.5*k,t);else if(n==='prin')GAMES.stones._art('b',x,y,1.52*k,t);else if(n==='chief')GAMES.stones._art('g',x,y,1.5*k,t);
+    else if(n==='golem')GAMES.stones._art('r',x,y,1.12*k,t);else if(n==='lob'){const q=ct.createRadialGradient(x,y-14*k,1,x,y-14*k,16*k);q.addColorStop(0,'rgba(240,210,190,.6)');q.addColorStop(1,'rgba(240,210,190,0)');ct.fillStyle=q;ct.fillRect(x-16*k,y-30*k,32*k,32*k);sp('c_mecha',27);}
+    else if(n==='drone'){ct.save();ct.translate(x,y-13*k);GAMES.stones._drn(0,0,2.05*k,0,0);ct.restore();a33f('#5a6470',x-.6*k,y-7*k,1.2*k,7*k);}
+    else if(n==='berry')GAMES.stones._art('z',x,y-3*k,1.2*k,t);
+    else if(n==='lolly'){a33f('#f4f0e4',x-.9*k,y-13*k,1.8*k,13*k);a33ell('#8a1428',x,y-17*k,7.6*k,7.6*k);a33ell('#e8304a',x,y-17.2*k,7*k,7*k);ct.strokeStyle='#ff9aaa';ct.lineWidth=1.1*k;ct.beginPath();for(let a=0;a<11;a+=.35)ct.lineTo(x+Math.cos(a)*a*.52*k,y-17.2*k+Math.sin(a)*a*.52*k);ct.stroke();a33ell('#ffffff',x-3*k,y-20.6*k,1.5*k,1*k,.8);}
+    else{a33f('#6a7480',x-9*k,y-3*k,3*k,3*k);a33f('#6a7480',x+6*k,y-3*k,3*k,3*k);a33ell('#7a8494',x,y-11*k,11.4*k,9.6*k);a33ell('#c2cad4',x-.4*k,y-11.6*k,10.6*k,8.8*k);a33ell('#eef2f6',x-4*k,y-15.6*k,4.4*k,2.6*k,.9);a33ell('#5a6474',x+3*k,y-12*k,4.8*k,4.8*k);a33ell('#1e3050',x+3*k,y-12*k,3.7*k,3.7*k);a33ell('#8fd0ff',x+1.8*k,y-13.4*k,1.2*k,1*k);a33f('#e04a3a',x-9.4*k,y-6.4*k,18.4*k,1.8*k);}}
+  function stand(i,t,hv){const [x,y]=pos(i),g=st.glow[i],bad=st.bad===i&&g>0,c=bad?'#ff5a4a':F[i][2];
+    if(g>0){const q=ct.createRadialGradient(x,y-13,2,x,y-13,27);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');ct.save();ct.globalAlpha*=.75*g;ct.fillStyle=q;ct.fillRect(x-27,y-40,54,54);ct.restore();}
+    a33ell('rgba(0,0,0,.4)',x,y+3.4,16.5,3.6);a33ell('#4a3420',x,y+2.6,15,3.5);a33ell(g>.05?c:hv?'#c89a62':'#8a6440',x,y+1,15,3.3);a33ell(g>.05?'#ffffff':hv?'#e0b47c':'#a47c50',x,y+.7,12.4,2.4,g>.05?.45:1);
+    ct.save();who(i,x,y+1-(bad?0:Math.sin(Math.min(1,g*1.1)*Math.PI)*4)+(bad?Math.sin(t*50)*.7:0),1.06,t);ct.restore();
+    if(hv&&!g){ct.strokeStyle='#ffe07a';ct.lineWidth=1;ct.beginPath();ct.ellipse(x,y+1.4,16.4,4.4,0,0,7);ct.stroke();}}
+  function scene(t){ct.save();ct.beginPath();ct.rect(4,24,216,151);ct.clip();a33f('#43375a',4,24,216,151);for(let i=0;i<26;i++)a33ell(i%2?'#4c4066':'#3a2f4e',8+(i*47)%214,28+(i*31)%122,12,6,.8);
+    for(let r=0;r<3;r++){const y=CY(r)+5;a33f('#17101f',4,y+3.4,216,3,.55);a33f('#5e4329',4,y-2.4,216,5.8);a33f('#7d5b38',4,y-2.4,216,1.2);for(let i=0;i<9;i++)a33f('#4c351f',9+(i*29+r*13)%206,y+(i%3)-.4,9,.7);}      // shelves
+    a33f('#1b2330',4,150.6,216,24.4);a33f('#5a7ba0',4,150.6,216,.8);ct.restore();ct.strokeStyle='#8a7a5a';ct.lineWidth=1;ct.strokeRect(4,24,216,151);}
+  const strip=(t)=>{const N=st.seq.length,w=Math.min(26,206/N),x0=112-(N-1)*w/2,D=st.won?N:st.k;for(let j=0;j<N;j++){const x=x0+j*w,on=j<st.n||st.won;box(x-w/2+1,153,w-2,19.5,j<D?'#33506e':on?'#141c28':'#1a2230',j<D?F[st.seq[j]][2]:on?'#5a7ba0':'#2c3848');if(j<D){who(st.seq[j],x,170.4,.62,t);}else T(j+1+'',x,165.4,on?'#6f8fb0':'#33404f',on?6.4:5.4,'center');}};
+  const show=txt=>{s.turn='him';st.ph='show';st.k=0;s.status=txt||'Watch closely...';wait(.5,()=>{st.pf={i:-1,t:.3};});};
+  const next=txt=>{if(LV[di()].mix&&st.mixes){st.ph='mix';s.turn='him';st.k=0;s.status=(txt?txt+' ':'')+'Now he moves them all around!';wait(.7,()=>{S.paper();st.old=st.place.slice();st.place=shuf(st.place.slice());st.mv=0;wait(1.5,()=>show());});}else show(txt);st.mixes++;};
+  const slipped=i=>{st.slips++;st.ph='oops';s.turn='him';lit(i,1);S.err();const want=st.seq[st.k];if(st.slips>=SLIPS){s.status='Three slips. It was '+F[want][1]+'. The little figures go back in their box.';wait(.8,()=>{lit(want);tone(want);});wait(2.2,()=>over('lose'));return;}
+    s.status='Not '+F[i][1]+'. It was '+F[want][1]+'. '+(SLIPS-st.slips===1?'One slip left. ':'')+'He shows you again.';wait(.8,()=>{lit(want);tone(want);});wait(2.3,()=>show());};
+  const GOODY=['Yes! One more this time.','Exactly right. The line gets longer.','He nods. Here comes another one.','Perfect. He adds one to the end.'];
+  const hit=(x,y)=>{if(y<27||y>150)return -1;for(let i=0;i<12;i++){const [a,b]=at(st.place[i]);if(Math.abs(x-a)<=CW/2&&y>b-CH+8&&y<=b+8.6)return i;}return -1;};
+  return {ask:'Your turn.',
+    start(){const L=LV[di()],p=[...Array(12).keys()];shuf(p);st={seq:make(L.to),n:L.from,k:0,slips:0,again:1,glow:Array(12).fill(0),bad:-1,place:p,old:p.slice(),mv:1,pf:null,ph:'intro',mixes:0,won:false};s.turn='him';s.status='He lines up his carvings on the shelves. One of them is you.';wait(2,()=>next());},
+    ai(){},
+    tick(dt){for(let i=0;i<12;i++)st.glow[i]=Math.max(0,st.glow[i]-dt*1.9);if(st.mv<1)st.mv=Math.min(1,st.mv+dt*1.1);
+      const p=st.pf;if(p){p.t-=dt;if(p.t<=0){p.i++;if(p.i>=st.n){st.pf=null;s.turn='you';st.ph='echo';s.status='Your turn. Tap the '+st.n+' figures in the same order.';}else{lit(st.seq[p.i]);tone(st.seq[p.i]);p.t+=LV[di()].gap+(p.i===st.n-1?.15:0);}}}},
+    click(x,y){if(!yours()||st.pf||st.ph!=='echo')return;if(st.again>0&&inB(B.again1,x,y)){S.ui();st.again--;show('One more look, then...');return;}
+      const i=hit(x,y);if(i<0)return;if(i!==st.seq[st.k]){slipped(i);return;}tone(i);lit(i);st.k++;if(st.k<st.n){s.status=F[i][1][0].toUpperCase()+F[i][1].slice(1)+'. '+(st.n-st.k)+' to go.';return;}
+      s.turn='him';st.ph='ok';if(st.n>=st.seq.length){st.won=true;s.status='The whole line! Every little figure takes a bow.';for(let j=0;j<12;j++)wait(.35+j*.09,()=>{lit(st.place.indexOf(j));tone(j);});wait(2.5,()=>over('win'));return;}
+      const tx=any(GOODY);s.status=tx;wait(1.3,()=>{st.n++;st.again=1;next();});},
+    draw(t){scene(t);const can=yours()&&st.ph==='echo'&&!st.pf,hv=can&&!TOUCH?hit(M[0],M[1]):-1;[...Array(12).keys()].sort((a,b)=>pos(a)[1]-pos(b)[1]).forEach(i=>stand(i,t,hv===i));if(/^(show|oops)$/.test(st.ph)&&!s.over){a33f('rgba(14,9,26,.5)',4.5,24.5,215,126);for(let i=0;i<12;i++)if(st.glow[i]>.02){ct.save();ct.globalAlpha=Math.min(1,st.glow[i]*2.2);stand(i,t);ct.restore();}}strip(t);
+      for(let i=0;i<SLIPS;i++){const x=196+i*10,y=16,on=i<SLIPS-st.slips;if(on)a33ell('#ffd86a',x,y,5,5,.22);a33f('#6a5a44',x-2.4,y-4.4,4.8,1.2);a33ell(on?'#ffe89a':'#3a4250',x,y,2.7,3.4);if(on)a33ell('#ffffff',x-.7,y-.6,.9,1.3,.8);}
+      if(can&&st.again>0)btn('again1','SHOW ME AGAIN',72,178,80);},
+    label:()=>st.ph==='show'||st.ph==='intro'?'WATCH':st.ph==='mix'?'UH-OH':st.ph==='ok'?'YES!':st.ph==='oops'?'OOPS':null,
+    val:()=>st.slips,_st:()=>st,_at:i=>at(st.place[i]),_who:who,_F:F};})();
 // ═══ FOUR IN A ROW ═══
 const four=(()=>{const X=36,Y=46,C=20,W=7,H=6;let b;
   const at=(r,c)=>b[r*W+c],free=(q,c)=>{for(let r=H-1;r>=0;r--)if(!q[r*W+c])return r;return -1;};
@@ -25972,9 +26024,10 @@ const snake=(()=>{const X=46,Y=36,C=16.5;let sn,hs;
       hs.forEach((p,i)=>{const [x,y]=at(p,'herd',i);if(yours()&&!me())ring(x,y,7.4,s.sel===i?'#ffe07a':'rgba(159,204,255,.55)',s.sel===i?1.8:1);horseAt(x,y,1.05,t,i);});const [x,y]=at(sn,'snake');if(yours()&&me())ring(x,y,7.6,'#9fccff',1.2);snakeAt(x,y,1,t);
       T(me()?'GET TO THIS ROW':'KEEP THE SNAKE OFF THE BOTTOM ROW',X+C*4,31.5,'#ffe89a',6.4,'center');},
     val:()=>s.turns||0,_sim:()=>({bestS,bestH,sm,hm,sn,hs,xy})};})();
-const GAMES={stones,way,four,dice,mancala,dots,reversi,snake,hum};
+const GAMES={stones,way,four,dice,mancala,dots,reversi,snake,hum,fig};
 // ── little pictures for the how-to-play pages ──
 const PIC={
+ fig(x,y,t){const Q=[0,4,2],n=Math.floor(t*1.5)%8,g=n<3?Q[n]:n>3&&n<7?Q[n-4]:-1,W=[0,3,2,9,1,11];for(let i=0;i<6;i++){const a=x+16+(i%3)*30,b=y+30+(i/3|0)*32;if(g===i)a33ell('#ffe89a',a,b-10,14,14,.4);a33ell('#4a3420',a,b+2,12,2.8);a33ell(g===i?'#ffe89a':'#a47c50',a,b+.8,12,2.6);GAMES.fig._who(W[i],a,b+1-(g===i?2:0),.86,t);}for(let j=0;j<3;j++){box(x+16+j*21,y+70,19,18,'#141c28','#5a7ba0');if(n>3&&j<=n-4)GAMES.fig._who(W[Q[j]],x+25.5+j*21,y+86.4,.58,t);}T(n<4?'he shows you...':'...you tap them back',x+46,y+98,'#8fffb0',6,'center');},
  hum(x,y,t){const Q=[0,2,1,3],n=Math.floor(t*1.7)%7,on=n<4?Q[n]:-1;ct.save();ct.translate(x+2,y+82);ct.scale(.74,.74);ct.translate(0,-150);for(let i=0;i<4;i++)GAMES.hum._crystal(i,17+i*29,84-i*14,on===i?1-((t*1.7)%1)*.7:0,t);ct.restore();a33f('#6d6078',x,y+82,92,4);if(on>=0)T('\u266A',x+11+on*21.5,y+14+on*10-((t*1.7)%1)*6,'#fff0b0',9);T(n<4?'he plays it...':'...you play it back',x+46,y+98,'#8fffb0',6,'center');},
  way(x,y,t){const C=GAMES.way._card;C('b',x+5,y+3,1.1,t);C('g2',x+36,y+3,1.1,t);C('L1',x+64,y+3,1.1,t);T('next',x+18,y+43,'#8fffb0',5.4,'center');T('second',x+49,y+43,'#8fffb0',5.4,'center');T('go there',x+78,y+43,'#8fffb0',5.4,'center');const K=['#FFD24A','#4AA8FF','#E8504A','#4FD06A','#B27CF2','#F5923A','#FFD24A'];K.forEach((c,i)=>{a33f('#0a0e14',x+3+i*12.6,y+61,12,12);a33f(c,x+3.7+i*12.6,y+61.7,10.6,10.6);});const u=(t*.6)%2.2,k=Math.min(4,u*2.8),j=Math.abs(Math.sin(k*Math.PI))*5,im=GAMES.stones._im('ps');if(im.width)ct.drawImage(im,x+1+k*12.6,y+50-j,15,18);GAMES.stones._drn(x+14,y+88,1.3,t,0);T('miss a turn',x+26,y+90,'#ff9a8a',5.6);},
  stones(x,y,t){const C=GAMES.stones._card;['y','b','r','g'].forEach((k,i)=>C(k,x+1+i*23,y+1,.88,t));[['s','any color'],['z','zaps'],['h','carries'],['x','watch out!']].forEach(([k,l],i)=>{C(k,x+1+i*23,y+41,.88,t);});T('friends',x+46,y+35,'#8fffb0',6,'center');T('any',x+11,y+75,'#8fffb0',5,'center');T('zaps',x+34,y+75,'#8fffb0',5,'center');T('carries',x+57,y+75,'#8fffb0',5,'center');T('uh-oh',x+80,y+75,'#ff9a8a',5,'center');for(let i=0;i<4;i++)GAMES.stones._drn(x+16+i*20,y+88+(i===3?-Math.abs(Math.sin(t*2))*5:0),1.3,t,i);T('4 in one place: you lose',x+46,y+101,'#ff9a8a',5.6,'center');},
@@ -25999,14 +26052,14 @@ function menu(t){                                                            // 
   for(let i=0;i<P;i++)dot(160+(i-(P-1)/2)*8,166,1.7,i===pgN?'#ffe89a':'#46586e');
 }
 function menuClick(x,y){for(const k in B)if(inB(B[k],x,y)){if(k==='more'||k==='prev'){S.paper();pgN+=k==='more'?1:-1;return;}if(k==='leave'){G.a33_confirm=false;S.ui();msg("The dweller nods, unbothered, and settles back to wait. The boards stay out, just in case.");}else{S.paper();G.a33_confirm=false;page(k,false);}return;}}
-function page(id,back){pgN=Math.floor(LIST.findIndex(g=>g.id===id)/PER);if(!back)G.ck={active:true,dw:true};G.ck.page=id;G.ck.back=back;msg(back?"":id==='hum'?"“These grew here by themselves,” says the dweller. “It took nine thousand years before one of them was in tune.”":id==='way'?"“I made this one after a long walk,” says the dweller. “It was four hundred years ago. My feet are still thinking about it.”":id==='stones'?"The dweller painted this one himself. “It came to me in a dream,” he says. “You were in it. You were taller.”":"The dweller waits while you read the rules. He's good at waiting.");}
+function page(id,back){pgN=Math.floor(LIST.findIndex(g=>g.id===id)/PER);if(!back)G.ck={active:true,dw:true};G.ck.page=id;G.ck.back=back;msg(back?"":id==='fig'?"“I carved these to remember everyone I have met,” says the dweller. “Then I met you, and had to start again.”":id==='hum'?"“These grew here by themselves,” says the dweller. “It took nine thousand years before one of them was in tune.”":id==='way'?"“I made this one after a long walk,” says the dweller. “It was four hundred years ago. My feet are still thinking about it.”":id==='stones'?"The dweller painted this one himself. “It came to me in a dream,” he says. “You were in it. You were taller.”":"The dweller waits while you read the rules. He's good at waiting.");}
 function drawPage(t){
   const id=G.ck.page,g=byId(id);B={};a33f('rgba(4,8,14,.94)',0,0,320,200);box(6,14,308,182,'#141c28','#5a7ba0');T('HOW TO PLAY: '+g.n.toUpperCase(),160,27,'#ffe89a',9,'center');
   const n=g.how.reduce((a,h)=>a+h[1].length,0),z=n>620?5.5:n>430?6:6.4,lh=n>620?6.05:n>430?7.2:7.8;let y=39;for(const [h,x] of g.how){T(h,14,y,'#55FFFF',6.8);y=wrap(x,14,y+lh,196,'#eef4fa',z,lh)+lh+3.4;}
   box(214,36,94,106,'#0e141e','#39506a');PIC[id](215,38,t);
   {const lv=di();if(!G.ck.back){const bt=(i,x,y,w)=>{const on=i===lv;box(x,y,w,12.6,on?['#2f6a34','#8a6a1c','#8a2f24'][i]:'#1b2532',on?['#8fe08a','#ffd860','#ff9a80'][i]:'#3f5670');T(DN[i],x+w/2,y+9,on?'#ffffff':'#8aa4c0',6.4,'center');B['di'+i]=[x,y,w,12.6];};bt(0,214,144,46);bt(1,262,144,46);bt(2,214,159,94);}
    else T(DN[lv],261,154,['#8fe08a','#ffd860','#ff9a80'][lv],7.5,'center');
-   const m2=md()[id][lv];twlMedal(100,185,.8,m2);T(id==='snake'?'GOLD: snake in 10 turns, herd in 19':id==='stones'?'GOLD: 3 or fewer drones left':id==='way'?'GOLD: win by 60 squares or more':id==='hum'?'GOLD: no slips at all':mline(id),110,187.4,'#ffe89a',5);}
+   const m2=md()[id][lv];twlMedal(100,185,.8,m2);T(id==='snake'?'GOLD: snake in 10 turns, herd in 19':id==='stones'?'GOLD: 3 or fewer drones left':id==='way'?'GOLD: win by 60 squares or more':id==='hum'||id==='fig'?'GOLD: no slips at all':mline(id),110,187.4,'#ffe89a',5);}
   if(G.ck.back)btn('play','BACK TO THE GAME',214,176,94,'go');
   else if(id==='snake'){btn('snake','SNAKE',214,176,38,'go');btn('herd','LANDHORSES',255,176,53,'go');btn('games','OTHER GAMES',14,176,76);}
   else{btn('play','START PLAYING',214,176,94,'go');btn('games','OTHER GAMES',14,176,76);}
@@ -26024,7 +26077,7 @@ function drawGame(t){
   if(s.over){T(s.over==='win'?(s.id==='stones'?'YOU BOTH WIN!':'YOU WIN!'):s.over==='tie'?'A TIE!':s.id==='stones'?'ROBOT WINS.':'HE WINS.',px,68,s.over==='win'?'#8fffb0':s.over==='tie'?'#ffe89a':'#ffb6ae',9);let y=wrap(s.line,px,79,pw,'#dfe9f4');if(s.md){result(s.md,px+9,y+23);y+=31;}
     if(s.fresh)wrap('He pulls out another board: '+s.fresh.n.toUpperCase()+'!',px,y+12,pw,'#ffe07a');else if(s.over==='win'&&LIST.every(q=>rec().won[q.id]))wrap('You have beaten him at every game he owns. He bows. It takes a while.',px,y+12,pw,'#ffe07a');
     btn('again',s.id==='snake'?'AGAIN':'PLAY AGAIN',12,178,66,'go');if(s.fresh)btn('next','TRY THE NEW ONE',84,178,96,'go');btn('games','OTHER GAMES',s.fresh?186:84,178,72);btn('leave','LEAVE',s.fresh?264:162,178,44);
-  }else{T(s.G.label&&s.G.label()||(s.turn==='you'?'YOUR TURN':'HIS TURN'),px,68,s.id==='hum'&&/^(tune|ok)$/.test(s.G._st().ph)?'#8fffb0':s.turn==='you'?'#9fccff':'#ffb6ae',8);wrap(s.status||'',px,79,pw,'#dfe9f4');btn('rules','RULES',224,160,40);btn('leave','LEAVE',270,160,40);}
+  }else{T(s.G.label&&s.G.label()||(s.turn==='you'?'YOUR TURN':'HIS TURN'),px,68,/^(hum|fig)$/.test(s.id)&&/^(tune|ok)$/.test(s.G._st().ph)?'#8fffb0':s.turn==='you'?'#9fccff':'#ffb6ae',8);wrap(s.status||'',px,79,pw,'#dfe9f4');btn('rules','RULES',224,160,40);btn('leave','LEAVE',270,160,40);}
 }
 function draw(t){if(G.ck.page)drawPage(t);else if(s)drawGame(t);}
 function tick(dt){
