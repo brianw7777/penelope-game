@@ -252,7 +252,7 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v2.46';
+const VERSION='v2.47';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
   GM.title=title;                                    // what a saved game is called
@@ -24321,7 +24321,7 @@ function drawArea31(t){
   a31GlyphGlow(t);
   // Drifting light-motes: a small multi-colour shoal against the rear wall,
   // drawn BEFORE the ceiling so the stalactites hang in front of it.
-  a31DrawShoal(t);
+  if(!FIVE.busy(t))a31DrawShoal(t);
   a31Baked(()=>ct.drawImage(A31L.ceil,0,0));
   for(const d of A31L.drips)if(Math.sin(t*.6+d.i*2.1)>0.982)a31f(A31C.glint,d.x,d.y+((t*30)%22),1,2);
   // BEAMS
@@ -24373,6 +24373,7 @@ function drawArea31(t){
    ct.globalAlpha=pl;a31ell(A31C.beam,A31_ANT.x,A31_ANT.y-2,A31_ANT.rx*0.7,A31_ANT.ry*0.7);
    ct.globalAlpha=pl*1.5;a31ell('#fbffe6',A31_ANT.x,A31_ANT.y-3,A31_ANT.rx*0.34,A31_ANT.ry*0.36);ct.restore();}
   a31DrawNest(t);
+  FIVE.dim(t);
 
   // ── depth-sorted actors: stalagmites, snakes, Penelope, front island ──
   const p=G.pen;
@@ -24389,6 +24390,7 @@ function drawArea31(t){
   // feet are below its base, and behind it when they're above (painter's algorithm)
   items.push({y:A31_ISL3.y+8,d:()=>a31DrawIsland(A31_ISL3,true,t)});
   items.sort((a,b)=>a.y-b.y).forEach(o=>o.d());
+  FIVE.draw(t);FIVE.tick(t);
   // lightning bugs on the wall + any landed on her head
   a31DrawBugs(t);
   // wake trails
@@ -26364,7 +26366,7 @@ function initArea31(fromDir){visitArea('31');
   G.a31_notes=[];G.a31_noteT=0;G.a31_songT=0;G.a31_songI=0;G.a31_songNext=1.2;G.a31_songPlaying=false;
   // lightning bugs reset to the wall
   G.a31_bugs=A31_BUGS.map(b=>({x:b.x,y:b.y,c:b.c,fly:false,landed:false,ft:0,hx:(Math.random()-.5)*6,hy:(Math.random()-.5)*3}));
-  G.a31_bugUses=0;
+  G.a31_bugUses=0;FIVE.reset();
   // motes/allergy ambient counters (persist across visits)
   if(G.a31_moteUses===undefined)G.a31_moteUses=0;
   // romance persistent state
@@ -26507,13 +26509,13 @@ const SP31=[
   {id:'a31deep',n:'the deep water',x:210,y:140,w:56,h:22,wx:206,wy:172,circle:A31_DEEP,
    look:"One stretch of the water is much darker — deeper, cooler, the bottom somewhere far below. Something about it invites a held breath.",
    use:()=>{msg("You take a breath and dive toward the deep water...");S.splash();G.room='a31_to_a32_fade';G.a31_fadeAlpha=0;S.ui&&S.ui();}},
-  {id:'a31motes',n:'the drifting motes',x:82,y:95,w:15,h:22,wx:90,wy:150,
-   look:"Tiny motes hang in a shaft of light against the wall, turning slowly, pulsing — like dust that decided to be stars instead.",
-   use:()=>{a31UseMotes();}},
   {id:'a31bug0',n:'a tiny light',x:62,y:92,w:8,h:8,wx:70,wy:150,bug:0,look:"A tiny white light crawls in slow patterns on the cavern wall.",use:()=>{a31UseBug(0);}},
   {id:'a31bug1',n:'a tiny light',x:108,y:78,w:8,h:8,wx:112,wy:152,bug:1,look:"A tiny yellow light crawls along the rock.",use:()=>{a31UseBug(1);}},
   {id:'a31bug2',n:'a tiny light',x:232,y:84,w:8,h:8,wx:224,wy:176,bug:2,look:"A tiny green light drifts across the far wall.",use:()=>{a31UseBug(2);}},
   {id:'a31bug3',n:'a tiny light',x:292,y:100,w:8,h:8,wx:300,wy:207,bug:3,look:"A tiny blue light blinks softly, high on the wall.",use:()=>{a31UseBug(3);}},
+  {id:'a31motes',n:'the colored lights',x:36,y:36,w:122,h:97,wx:90,wy:150,lights:1,      // everywhere the five of them wander
+   look:"Five little lights, red, yellow, green, blue and purple, drifting around the cave wall as if they have nowhere to be. You get the feeling they've noticed you.",
+   use:()=>{a31UseMotes();}},
   {id:'a31fissure',n:'the fissure',x:9,y:112,w:22,h:60,wx:44,wy:172,
    look:"The crack you came in through. Grey daylight from Area 3 spills down it. The way back is right there.",
    use:()=>{G.room='a31_to_a3_fade';G.a31_fadeAlpha=0;}},
@@ -26530,7 +26532,8 @@ function drawHov31(){
   const sp=G.a31_hov;if(!sp||sp.noHov)return;
   ct.setLineDash([2,2]);ct.lineWidth=1;
   ct.strokeStyle='rgba(255,255,80,0.5)';
-  if(sp.circle){ct.beginPath();ct.ellipse(sp.circle.x,sp.circle.y,sp.circle.rx,sp.circle.ry,0,0,Math.PI*2);ct.stroke();}
+  if(sp.lights){const t=performance.now()/1000;if(!FIVE.busy(t))for(let i=0;i<5;i++){const q=FIVE.pos(i,t);ct.beginPath();ct.arc(q[0],q[1],6,0,7);ct.stroke();}}
+  else if(sp.circle){ct.beginPath();ct.ellipse(sp.circle.x,sp.circle.y,sp.circle.rx,sp.circle.ry,0,0,Math.PI*2);ct.stroke();}
   else ct.strokeRect(sp.x+.5,sp.y+.5,sp.w-1,sp.h-1);
   ct.setLineDash([]);
   f(C.K,0,193,320,7);
@@ -26541,7 +26544,7 @@ function drawHov31(){
 // ── Mote residue — a hue-cycling shimmer clinging to her hands and forearms ──
 // Earned on the 5th use of the light motes; fades over about 20 seconds.
 function drawHandGlow31(p,t){
-  const g=G.a31_handGlow;if(!(g>0))return;
+  const g=G.a31_handGlow;if(!(g>0)||g>20)return;
   const a=g>18?(20-g)/2:(g<3?g/3:1);            // ease in over 2s, out over the last 3s
   const sc=0.52+Math.max(0,Math.min(1,(p.y-112)/70))*0.48;
   const sh=Math.round(28*sc),sw=Math.round(14*sc);
@@ -26802,16 +26805,69 @@ function a31PlaceEgg(){
   msg("Antonio shifts aside, and you settle the egg into the warm center of the nest. He tucks it in with a wingtip and resumes looking magnificent. Now it just needs time.");
 }
 // ── Ambient: motes + bugs ──
-function a31UseMotes(){
-  G.a31_moteUses=(G.a31_moteUses||0)+1;
-  const lines=["Oh, they're like stars. Tiny daytime stars.","They tickle? They sort of tickle.","I could do this for hours. I won't, but I could.","Last time. Last time. Promise."];
-  if(G.a31_moteUses>=5){
-    G.a31_handGlow=20;
-    msg("My hands are doing the thing. The water-thing. ...this is a very weird and good day.");
-  }else{
-    msg(lines[Math.min(G.a31_moteUses-1,lines.length-1)]);
+// ── THE FIVE COLORED LIGHTS (v2.47) ── each click they swoop into a new shape, drawing it with trails of light.
+// 1 a spinning ring, 2 a loop-the-loop, 3 a flower, 4 a heart, 5 the finale around Penelope (her hands light up), 6 Rose.
+const FIVE=(()=>{
+  const CX=97,CY=86,TAU=Math.PI*2,LEN=[0,6,6.4,7,7,8.2,8],sm=u=>{u=u<0?0:u>1?1:u;return u*u*(3-2*u);};
+  let cur=null,sparks=[],fired=false;
+  const poly=(()=>{const K=[[-6,-17],[-8,-26],[-3,-23],[0,-32],[4,-24],[10,-29],[10,-21],[14,-15],[23,-11],[14,-8],[12,-3],[15,5],[13,14],[8,19],[8,26],[13,27],[4,27],[3,20],[-3,20],[-3,26],[2,27],[-8,27],[-8,19],[-14,14],[-21,13],[-29,6],[-29,-5],[-21,-9],[-16,-3],[-21,2],[-25,-1],[-21,4],[-13,2],[-8,-5]],SH={7:1,8:1,9:1,14:1,15:1,16:1,17:1,18:1,19:1,20:1,21:1,22:1},P=[];
+    K.forEach((q,i)=>{const n=K.length,a=K[(i+n-1)%n],b=K[(i+1)%n],c=K[(i+2)%n];for(let k=0;k<6;k++){const u=k/6;if(SH[i]&&SH[(i+1)%n]){P.push([q[0]+(b[0]-q[0])*u,q[1]+(b[1]-q[1])*u]);continue;}P.push([0,1].map(d=>.5*(2*q[d]+(b[d]-a[d])*u+(2*a[d]-5*q[d]+4*b[d]-c[d])*u*u+(3*q[d]-a[d]-3*b[d]+c[d])*u*u*u)));}});
+    const L=[0];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];L.push(L[i]+Math.hypot(b[0]-a[0],b[1]-a[1]));}
+    return s=>{s=((s%1)+1)%1*L[P.length];let i=0;while(L[i+1]<s)i++;const a=P[i],b=P[(i+1)%P.length],k=(s-L[i])/(L[i+1]-L[i]||1);return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];};})();
+  // how they drift when nobody is bothering them
+  function wander(i,t){const S=.75,p1=i*1.9,p2=i*2.7+1.1,p3=i*.8+2.3,p4=i*3.3+.6;
+    return [96+Math.sin(t*.55*S+p1)*40+Math.sin(t*1.9*S+p2)*16,84+Math.sin(t*.68*S+p3)*32+Math.sin(t*2.3*S+p4)*14];}
+  function shape(n,i,T){                                                      // where light i is, T seconds into shape n
+    if(n===1){const a=i*TAU/5+T*(1.6+Math.min(3,T)*.8),r=27+5*Math.sin(T*3.2);return [CX+Math.cos(a)*r,CY+Math.sin(a)*r];}
+    if(n===2){const a=i*TAU/5+T*2.7,d=1+Math.pow(Math.sin(a),2);return [CX+46*Math.cos(a)/d,CY+58*Math.sin(a)*Math.cos(a)/d+Math.sin(T*1.4)*3];}
+    if(n===3){const a=i*TAU/5+T*1.35,r=10+24*Math.abs(Math.cos(2.5*a)),b=a+T*.22;return [CX+Math.cos(b)*r,CY+Math.sin(b)*r];}
+    if(n===4){const a=(i/5+T*.24)*TAU,k=1+.07*Math.pow(Math.max(0,Math.sin(T*4.6)),6),x=16*Math.pow(Math.sin(a),3),y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));return [CX+x*2.15*k,CY-2+y*2.15*k];}
+    if(n===6){const q=poly(i/5+T*.2);return [CX+q[0]*1.12,CY+q[1]*1.12];}
+    // the finale: wind up tight, burst out into a galaxy, then down off the wall and around Penelope
+    const p=G.pen,k=.52+Math.max(0,Math.min(1,(p.y-112)/70))*.48,w=T<1.3?T*T*3.4:5.75+(T-1.3)*7.4,a=i*TAU/5+w,r=T<1.3?26-20*sm(T/1.3):6+34*sm((T-1.3)/.9),g=[CX+Math.cos(a)*r,CY+Math.sin(a)*r*.86];
+    const d=sm((T-2.5)/.9),h=[p.x+Math.cos(a)*(15-5*sm((T-4.2)/1))*k,p.y-(15+14*Math.sin(T*2.1+i*TAU/5*2))*k+Math.sin(a)*3.5*k];return [g[0]+(h[0]-g[0])*d,g[1]+(h[1]-g[1])*d];
   }
-  S.ui&&S.ui();
+  const out=n=>n===5?5.6:LEN[n]-1.3;                                          // when they start to drift apart again
+  function pos(i,t){                                                          // always a smooth path from drifting, into the shape, and back
+    const W=wander(i,t);if(!cur)return W;const T=t-cur.t0;if(T<=0)return cur.p?at(cur.p,i,t,W):W;
+    const A=cur.p?at(cur.p,i,t,W):W,B=shape(cur.n,i,T),u=sm(T/1),v=sm((T-out(cur.n))/1.3),x=A[0]+(B[0]-A[0])*u,y=A[1]+(B[1]-A[1])*u;return [x+(W[0]-x)*v,y+(W[1]-y)*v];}
+  const at=(c,i,t,W)=>{const T=t-c.t0,B=shape(c.n,i,Math.max(0,T)),v=sm((T-out(c.n))/1.3);return [B[0]+(W[0]-B[0])*v,B[1]+(W[1]-B[1])*v];};
+  const busy=t=>!!cur&&t-cur.t0<LEN[cur.n];
+  const TR=[0,.55,.62,1,1,.5,1.05];                                           // how many seconds of trail each shape needs
+  return {pos,busy,get n(){return cur?cur.n:0;},early:()=>!!cur&&performance.now()/1000-cur.t0<2.4,
+    reset(){cur=null;sparks=[];},
+    go(n){const t=performance.now()/1000;cur={n,t0:t,p:busy(t)?{n:cur.n,t0:cur.t0}:null};fired=false;
+      const N=[523,587,659,784,880,1047,1175,1319],M=[[],[0,2,4,5],[1,3,4,3,5],[0,2,3,4,5,6],[2,4,5,7,5,7],[0,1,2,3,4,5,6,7],[4,2,4,5,7,5]][n];M.forEach((k,j)=>{snd(N[k],.28,.035,'sine',150+j*(n===5?230:170));snd(N[k]*2,.2,.012,'sine',190+j*(n===5?230:170));});},
+    dim(t){if(!busy(t))return;const T=t-cur.t0,a=sm(T/.8)*(1-sm((T-out(cur.n))/1.2));ct.save();ct.globalAlpha=.42*a;ct.fillStyle='#05030F';ct.fillRect(0,11,320,189);   // the cave goes dark, so they shine
+      ct.globalCompositeOperation='lighter';const q=cur.n===5&&T>2.8?[G.pen.x,G.pen.y-14]:[CX,CY],h=(t*70)%360,g=ct.createRadialGradient(q[0],q[1],2,q[0],q[1],64);g.addColorStop(0,'hsla('+h+',80%,55%,.30)');g.addColorStop(1,'hsla('+((h+80)%360)+',80%,50%,0)');ct.globalAlpha=a;ct.fillStyle=g;ct.fillRect(q[0]-64,q[1]-64,128,128);ct.restore();},
+    draw(t){if(!busy(t)&&!sparks.length)return;const T=t-cur.t0,L=TR[cur.n],on=sm(T/.6)*(1-sm((T-out(cur.n)-.1)/1.1));
+      ct.save();ct.globalCompositeOperation='lighter';
+      if(busy(t))for(let i=0;i<5;i++){const c=A31_SHOAL_COLS[i],n=46;ct.strokeStyle=c;ct.lineCap='round';ct.lineJoin='round';
+        for(const [w,al] of [[4.2,.12],[1.5,.62]])for(let s=0;s<4;s++){ct.globalAlpha=al*on*(1-s*(cur.n===6||cur.n===4?.1:.2));ct.lineWidth=w;ct.beginPath();for(let j=0;j<=n/4;j++){const q=pos(i,t-L*(s*n/4+j)/n);j?ct.lineTo(q[0],q[1]):ct.moveTo(q[0],q[1]);}ct.stroke();}
+        const q=pos(i,t);ct.fillStyle=c;for(const [r,al] of [[5.5,.14],[3.2,.3],[1.7,.95]]){ct.globalAlpha=al*(.55+.45*on);ct.beginPath();ct.arc(q[0],q[1],r,0,TAU);ct.fill();}ct.fillStyle='#FFFFFF';ct.globalAlpha=1;ct.fillRect(q[0]-.7,q[1]-.7,1.4,1.4);}
+      if(cur.n===6&&T>1.2){ct.globalAlpha=on;ct.fillStyle='#FFFFFF';ct.beginPath();ct.arc(CX+8*1.12,CY-15.5*1.12,T%2.6>2.45?.4:2,0,TAU);ct.fill();}      // her eye, and she blinks
+      // POP
+      if(cur.n===5&&T>5.1&&!fired){fired=true;S.crack&&S.crack();S.heart&&S.heart();[784,988,1175,1568].forEach((f,j)=>snd(f,.5,.04,'sine',j*60));for(let j=0;j<90;j++){const a=Math.random()*TAU,v=22+Math.random()*62;sparks.push({x:G.pen.x,y:G.pen.y-15,vx:Math.cos(a)*v,vy:Math.sin(a)*v-14,l:1,d:.55+Math.random()*.6,c:A31_SHOAL_COLS[j%5]});}}
+      const dt=Math.min(.05,t-(this.lt||t));for(const s of sparks){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=38*dt;s.vx*=1-dt*1.1;s.l-=dt*s.d;if(s.l<=0)continue;ct.globalAlpha=Math.min(1,s.l*1.4);ct.fillStyle=s.c;ct.fillRect(s.x-.8,s.y-.8,1.6,1.6);ct.globalAlpha*=.3;ct.fillRect(s.x-1.8,s.y-1.8,3.6,3.6);}
+      sparks=sparks.filter(s=>s.l>0);
+      if(cur.n===5&&T>5.1&&T<5.7){const u=(T-5.1)/.6;ct.globalAlpha=(1-u)*.7;ct.strokeStyle='#FFFFFF';ct.lineWidth=2*(1-u)+.3;ct.beginPath();ct.ellipse(G.pen.x,G.pen.y-15,8+u*52,8+u*46,0,0,TAU);ct.stroke();}
+      ct.restore();}
+    ,tick(t){this.lt=t;}
+  };
+})();
+function a31UseMotes(){
+  if(FIVE.early())return;                                                     // let them finish the entrance
+  const n=G.a31_moteUses=(G.a31_moteUses||0)+1,k=n<=6?n:1+(n-7)%6;FIVE.go(k);G.pen.dir='right';
+  if(k===5)G.a31_handGlow=25.1;                                               // it shows from 20 down, which is when they go POP
+  const say=(s,d,c)=>setTimeout(()=>{if(G.room==='area31')showBubble(s,G.pen.x,G.pen.y-26,1.4,c||'#FFFF55','penelope',()=>({x:G.pen.x,y:G.pen.y-26}));},d);
+  if(k===1)say('!',900);if(k===4)say('\u2665',1700,'#FF77AA');if(k===5)say('?!',3000);
+  if(n>6){msg(["They remember this one. So do you.","Encore! You didn't even have to ask twice.","You could watch this all day. Mom would say that's long enough. Mom would also be standing right here, watching.","They have clearly been practicing."][(n-7)%4]+(k===5?" Your hands light up all over again.":""));return;}
+  msg(["You wave at the five little lights. They stop drifting. They fall into a circle. And then they start to SPIN.",
+    "You wave again. Now they're racing each other around a loop-the-loop. Nobody is winning. Nobody seems to mind.",
+    "A flower! They drew a whole flower, out of nothing but themselves. You clap. It turns out they like clapping.",
+    "That's a heart. Five lights you only just met have made you a HEART. You're fine. You just need a minute.",
+    "They come swooping down off the wall and spin around YOU, faster and faster and faster, and then... POP! Your hands are glowing, in every color at once!",
+    "Hold on. That's a crest. That's a curly tail. They're drawing ROSE. Rose has never been so honored in her life."][n-1]);
 }
 function a31UseBug(i){
   const b=G.a31_bugs[i];if(!b||b.fly||b.landed){msg("That little light is already your friend. It's on your head, being a friend.");S.ui&&S.ui();return;}
