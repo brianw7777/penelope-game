@@ -168,7 +168,7 @@ function camTick(dt){if(TOUCH){CAM.ready=true;camPlace(dt,false);}}
 // a tap that only just misses something tiny still counts (nothing is stolen from anything it did hit)
 function tapFinder(){const F={bay:findSpot,pod:findSpot,area2:findSpot2,area3:findSpot3,area31:findSpot31,area32:findSpot32,area33:findSpot33,area4:findSpot4,area5:findSpot5,area6:findSpot6,area61:findSpot61,area62:findSpot62,area63:findSpot63,area7:findSpot7,area71:findSpot71,area8:findSpot8,area9:findSpot9,area91:findSpot91};return F[G.room];}
 function tapNudge(x,y){
-  const F=tapFinder();if(!F||GM.mode||G.showIntro||FISHING.busy()||G.waitClick||G.invPopup||F(x,y)||hazAt(x,y))return null;
+  const F=tapFinder();if(!F||(G.ck&&G.ck.active)||GM.mode||G.showIntro||FISHING.busy()||G.waitClick||G.invPopup||F(x,y)||hazAt(x,y))return null;
   const k=cvReal().width/320,reach=Math.min(9,13/k);                      // about a fingertip's slop, never more than 9 game units
   for(let r=1.5;r<=reach;r+=1.5)for(let a=0;a<12;a++){const X=x+Math.cos(a*Math.PI/6)*r,Y=y+Math.sin(a*Math.PI/6)*r,s=F(X,Y);
     if(s&&!s.lookOnly&&Math.min(s.w,s.h)*k<28&&s.w<40&&s.h<40)return [X,Y];}
@@ -250,7 +250,7 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v2.41';
+const VERSION='v2.42';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
   GM.title=title;                                    // what a saved game is called
@@ -7099,7 +7099,8 @@ function loop(ts){
       if(p.x>=A5_RIGHTX||(p.x>=A5_RIGHTX-26&&p.tx>=A5_RIGHTX-4)){
         G.room='a5_to_a6_fade';G.a5_fadeAlpha=0;p.tx=p.x;p.walking=false;p.cornerWP=null;p.dir='right';}
       if(p.y<=A5_MINY+1){G.room='a5_to_a2_fade';G.a2_fadeAlpha=0;p.y=A5_MINY+1;p.ty=p.y;p.cornerWP=null;}
-      if(p.y>=A5_MAXY-2){                     // -2: a walk stops short of the exact bound
+      if(p.y>=A5_MAXY-2&&!southAt(p.x)){p.y=A5_MAXY-2.5;if(!southAt(p.tx)&&p.ty>p.y){p.ty=p.y;msg('The way down to the bluffs is '+(p.x<SOUTH_X[0]?'further right':'further left')+', in the middle.');}}
+      else if(p.y>=A5_MAXY-2){                     // -2: a walk stops short of the exact bound
         G.room='a5_to_a8_fade';G.a5_fadeAlpha=0;
         p.y=A5_MAXY-2;p.ty=p.y;p.walking=false;p.cornerWP=null;}
       // Rose follow — suppressed while the intro cutscene controls Rose's draw
@@ -7447,7 +7448,8 @@ function loop(ts){
       p.y=A4_MINY+1;p.ty=p.y;p.walking=false;
       if(G.a4_edgeMsgT<=0){G.a4_edgeMsgT=2.5;msg("The river bank is slippery. Better not. (The way north is further east, past the trees.)");}
     }
-    if(p.y>=A4_MAXY-2){
+    if(p.y>=A4_MAXY-2&&!southAt(p.x)){p.y=A4_MAXY-2.5;if(!southAt(p.tx)&&p.ty>p.y){p.ty=p.y;if(G.a4_edgeMsgT<=0){G.a4_edgeMsgT=2.5;msg('The way down to the beach is '+(p.x<SOUTH_X[0]?'further right':'further left')+', in the middle.');}}}
+    else if(p.y>=A4_MAXY-2){
       // south → Area 7 (Blurbian Beach). The river runs down this way.
       // (-2: a walk stops within 1.5 of a target clamped to the bound, so it never reaches it exactly)
       G.room='a4_to_a7_fade';G.a4_fadeAlpha=0;
@@ -8481,6 +8483,7 @@ function loop(ts){
     const dscale7=cv.getBoundingClientRect().width/320;
     ct.setTransform(dscale7,0,0,dscale7,0,0);
     drawArea7(a7t);
+    if(G.ck&&G.ck.active){DW.tick(a7dt);if(G.ck)DW.draw(a7t);}                  // Have You Eaten? (v2.42)
     if(G.invPopup==='rose'||G.rosePopup)drawRosePopup();
     else if(G.invPopup)drawInvPopup(G.invPopup);
     if(G.room==='area7_fadein'){
@@ -9441,7 +9444,7 @@ const ACC_PTS={
  4:{visit_4:2,part_front:3,robot_cat_cleared:10,berry_spark:3,berry_stink:3,berry_speed:3,lucky_frog:3,fish_flapjack:2,fish_pebblejaw:2,fish_greenbeard:2,fish_cling:2,fish_glasstail:2,egg_monster:3,egg_moon:5},
  5:{visit_5:2,part_head:3,haz3l_reactivated:25,egg_hair:3},
  6:{visit_6:2,visit_61:2,visit_62:2,visit_63:2,part_rear:3,branch_down:8,pibblet_home:10,baby_rescued:15,spider_escape:10,nest_feather:5,vertigo:4,treetop_found:5,treetop_flight:5,egg_butterfly:3,toot_hatched:10,arcade_1:5,arcade_2:5,arcade_3:5,arcade_4:5,arcade_5:5,arcade_6:5,arcade_gold:5},
- 7:{visit_7:2,visit_71:2,shell_listen:1,shell_putmedown:3,met_princess:3,ingredient_peppermint:2,ingredient_shnookle_seed:2,ingredient_leaf_water:2,potion_brewed:10,fish_talk:2,cookfire_look:1,clam_first:1,clam_tentacles:4,fishing_rod:3,mecha_spotted:2,stink_potion:5,a7_cutscene:2,mecha_win:25,fish_bonkshell:2,fish_nemesis:2,fish_glimmer:2,fish_lantern:2,fish_unseen:2,fish_full:15,fish_trophy:3},
+ 7:{visit_7:2,visit_71:2,shell_listen:1,shell_putmedown:3,met_princess:3,ingredient_peppermint:2,ingredient_shnookle_seed:2,ingredient_leaf_water:2,potion_brewed:10,fish_talk:2,cookfire_look:1,clam_first:1,clam_tentacles:4,fishing_rod:3,mecha_spotted:2,stink_potion:5,a7_cutscene:2,cook_win:5,mecha_win:25,fish_bonkshell:2,fish_nemesis:2,fish_glimmer:2,fish_lantern:2,fish_unseen:2,fish_full:15,fish_trophy:3},
  8:{visit_8:2,glyph_sola:2,glyph_tribes:2,glyph_hero:2,glyph_cloud:2,glyph_cloudtalk:1,glyph_translated:5,a8_sea_look:1,a8_plains_look:1,bucket_poke:1,bird_on_head:3,seed_planted:2,sola_visit:5},
  9:{visit_9:2,visit_91:2,a9_cutscene:2,green_stone:25,bubbling_pot:3,elder_talk:3,elder_backstory:5,spidersilk_gloves:3,specimen_shelf:4},
  any:{rose_rides_haz3l:3,a1_allergy:3,egg_slime:2,fish_bottle:3}
@@ -9474,7 +9477,7 @@ const ACC_EGGS={
     ['treetop_found',"Found the vine that goes to the very top of the tallest tree."],
     ['treetop_flight',"Rode a Sky Sweeper, on purpose, with no seat belt. Mom does not need to know about this one."],
     ['arcade_gold',"Won a gold medal in every treetop game. Tootlewing got goggles out of it."]],
- 7:[['shell_putmedown',"Listened to a shell until it asked you, very politely, to put it down."],
+ 7:[['cook_win',"Ran the Blurbian kitchen for a whole lunch. The robot says it was NOT good. The robot had thirds."],['shell_putmedown',"Listened to a shell until it asked you, very politely, to put it down."],
     ['clam_tentacles',"Ate ten slimy clams in a row and grew tentacles. Worth it? No. Again? Maybe."],
     ['mecha_spotted',"Spotted something with two red lights, sitting much too still, out on the horizon."],
     ['stink_potion',"Put a stink berry in the giant potion. The beach has asked you never to do it again."],
@@ -10051,7 +10054,7 @@ cv.addEventListener('mousemove',e=>{
     {const hx=Math.floor((e.clientX-rq.left)*320/rq.width),hy=Math.floor((e.clientY-rq.top)*200/rq.height);
      G.a71_hov=a71ExitZone(hx,hy)?{id:'exit71',n:'back down the dock',x:0,y:188,w:320,h:12}:findSpot71(hx,hy);}
     cv.style.cursor=G.a71_hov?'pointer':'crosshair';return;}
-  if(G.room==='area7'&&G.a7_cut){cv.style.cursor='pointer';G.a7_hov=null;return;}
+  if(G.room==='area7'&&(G.a7_cut||(G.ck&&G.ck.active))){cv.style.cursor='pointer';G.a7_hov=null;return;}
   if(G.room==='area7'){
     const r7h=cv.getBoundingClientRect();
     G.a7_hov=findSpot7(Math.floor((e.clientX-r7h.left)*320/r7h.width),
@@ -11346,7 +11349,7 @@ function hazAt(gx,gy){
   return gx>=hx-14*sc-3&&gx<=hx+14*sc+3&&gy>=hy-24*sc-3&&gy<=hy+3;
 }
 cv.addEventListener('click',e=>{
-  if(FISHING.busy()||G.showIntro||G.waitClick||G._msgPaging||G.talkLock||G.pendingUseItem||(G.verb!=='look'&&G.verb!=='use'))return;
+  if((G.ck&&G.ck.active)||FISHING.busy()||G.showIntro||G.waitClick||G._msgPaging||G.talkLock||G.pendingUseItem||(G.verb!=='look'&&G.verb!=='use'))return;
   const r=cv.getBoundingClientRect();
   {const x=(e.clientX-r.left)*320/r.width,y=(e.clientY-r.top)*200/r.height;if(G.room==='area71'&&(x>=170&&x<194&&y>=178&&y<196||y>=193))return;}      // the clams come first, even with HAZ3-L in the way
   if(hazAt((e.clientX-r.left)*320/r.width,(e.clientY-r.top)*200/r.height)){S.ui();FISHING.openLog();e.stopImmediatePropagation();}
@@ -11358,13 +11361,15 @@ const EDGE_TOP={
   area6:(x,y)=>x>=A6_TRAIL.topL-6&&x<=A6_TRAIL.topR+6&&y<=A6_TRAIL.topY+4,
   area7:(x,y)=>a7TopAt(x,y),
   area9:(x,y)=>x>=A9_NORTH.x0&&x<=A9_NORTH.x1&&y<=A9_MINY+2};
+// v2.42: the way south out of Areas 4 and 5 is only the middle third, so she no longer wanders out by accident
+const SOUTH_X=[110,210],southAt=x=>x>=SOUTH_X[0]&&x<=SOUTH_X[1];
 const EDGE_ROOMS={area1:'lrb',area2:'lrb',area3:'lrb',area4:'lrb',area5:'lrb',area6:'lrb',area7:'lrb',area8:'lr',area9:'lr',area62:'l'};
 cv.addEventListener('click',e=>{
-  const ed=EDGE_ROOMS[G.room];if(!ed||G.showIntro||G._msgPaging||G.waitClick||G.invPopup)return;
+  const ed=EDGE_ROOMS[G.room];if(!ed||(G.ck&&G.ck.active)||G.showIntro||G._msgPaging||G.waitClick||G.invPopup)return;
   const r=cv.getBoundingClientRect(),gx=(e.clientX-r.left)*320/r.width,gy=(e.clientY-r.top)*200/r.height;
   const top=EDGE_TOP[G.room];
   const ez=TOUCH&&!(tapFinder()&&tapFinder()(gx,gy))?7:0;                 // fingers need a wider edge to walk off by
-  const hit=(ed.includes('l')&&gx<=5+ez)||(ed.includes('r')&&gx>=314-ez)||(ed.includes('b')&&gy>=194)||(top&&gy>=11&&top(gx,gy));
+  const hit=(ed.includes('l')&&gx<=5+ez)||(ed.includes('r')&&gx>=314-ez)||(ed.includes('b')&&gy>=194&&(!/^area[45]$/.test(G.room)||southAt(gx)))||(top&&gy>=11&&top(gx,gy));
   if(!hit||G.verb==='walk'&&!G.pendingUseItem)return;
   const sv=G.verb,sv5=G.a5_verb,su=G.pendingUseItem;
   G.verb='walk';G.a5_verb='walk';G.pendingUseItem=null;G._edgeWalk=true;
@@ -11804,6 +11809,7 @@ cv.addEventListener('click',e=>{
     const gx7=Math.floor((e.clientX-r7.left)*320/r7.width);
     const gy7=Math.floor((e.clientY-r7.top)*200/r7.height);
     if(G.a7_cut){a7CutAdvance();return;}
+    if(G.ck&&G.ck.active){DW.click((e.clientX-r7.left)*320/r7.width,(e.clientY-r7.top)*200/r7.height);return;}
     if(berryClickGlobal(gx7,gy7))return;
     // The potion opens the choice wherever it is used — on the princess, on
     // herself, or on the sand. Requiring the player to aim it at the princess
@@ -25504,17 +25510,19 @@ const LIST=[
  {id:'hum',n:'The Humming Stones',pts:5,how:[['GOAL','Learn the whole tune, one note at a time.'],['HIS TURN','He plays a few notes on his crystals. Tall ones are low, short ones are high. Watch and listen.'],['YOUR TURN','Tap the same crystals in the same order. Get it right and the tune grows by one note.'],['SLIPS','You have three lamps. Every wrong note puts one out. HEAR IT AGAIN works once each round.'],['AT THE END','The cave plays you the whole tune. Then make up your own, and he tries to copy it.'],['HOW HARD?','Easy: four crystals. Hard: five, longer tunes. Very Very Hard: they stay dark. Use your ears!']]},
  {id:'fig',n:'Twelve Little Figures',pts:5,how:[['GOAL','Remember who lit up, and in what order.'],['HIS TURN','He taps a few of his twelve carvings and they light up, one after another. Watch closely.'],['YOUR TURN','Tap the same figures in the same order. The ones you have found stand along the bottom.'],['IT GROWS','Get it right and he adds one more to the end of the line.'],['SLIPS','You have three lamps. Every wrong figure puts one out. SHOW ME AGAIN works once each round.'],['HOW HARD?','Easy: up to six. Hard: up to eight, and faster. Very Very Hard: he moves them around each time!']]}
 ];
-const byId=id=>LIST.find(g=>g.id===id);
+// games that use his rules page and medals but live somewhere else, and don't count as his (v2.42)
+const EXTRA=[{id:'cook',n:'Have You Eaten?',pts:5,how:[['GOAL','Get every tray ready before the belt carries it into the kitchen.'],['THE ORDER','Each tray has a card: who is hungry, and what they want. Start at the BOTTOM and work up.'],['YOUR JOB','Drag food from the bins onto the tray. Or tap a bin, then tap the tray.'],['WRONG FOOD','It bounces off, and the tray jumps forward. Careful!'],['EMPTY TRAYS','If a tray gets there unfinished, somebody goes hungry. Three of those and the kitchen closes.'],['HOW HARD?','Easy: three foods each. Hard: the bins start to move. Very Very Hard: bigger orders, faster bins.']]}];
+const byId=id=>LIST.concat(EXTRA).find(g=>g.id===id);
 const rec=()=>{const d=G.dw=G.dw||{won:{},lost:{}};if(G.ck_won)d.won.checkers=1;d.lost.checkers=Math.max(d.lost.checkers||0,G.ck_lossCount||0);return d;};
 const open=i=>{if(i<=0)return true;if(i>=LIST.length)return false;const d=rec(),p=LIST[i-1].id;return !!(open(i-1)&&(d.won[p]||(d.lost[p]||0)>=3))||!!d.won[LIST[i].id]||(d.lost[LIST[i].id]||0)>0;};
 // Easy, Hard, Very Very Hard (v2.26). You choose, so he no longer eases off by himself when you lose.
 const DN=['EASY','HARD','VERY VERY HARD'],di=()=>{const d=rec();return d.di==null?0:d.di;},pk=(...a)=>a[di()],slip=(...a)=>Math.random()<a[di()];
-const md=()=>{const d=rec();if(!d.md){d.md={};for(const g of LIST)d.md[g.id]=[d.won[g.id]?1:0,0,0];}for(const g of LIST)d.md[g.id]=d.md[g.id]||[0,0,0];return d.md;};      // a win from before there were medals counts as a bronze on Easy
+const md=()=>{const d=rec();if(!d.md){d.md={};for(const g of LIST)d.md[g.id]=[d.won[g.id]?1:0,0,0];}for(const g of LIST)d.md[g.id]=d.md[g.id]||[0,0,0];for(const g of EXTRA)d.md[g.id]=d.md[g.id]||[0,0,0];return d.md;};      // a win from before there were medals counts as a bronze on Easy
 // how good was that? [gold, silver, what the number is]. Bigger is better, except where it says fewer.
-const MED={fig:[0,1,'slips',1],hum:[0,1,'slips',1],stones:[3,5,'drones left',1],way:[60,30,'squares ahead'],checkers:[7,4,'shells left'],four:[9,14,'shells used',1],dice:[20,10,'points ahead'],mancala:[12,5,'pebbles ahead'],dots:[11,9,'boxes'],reversi:[26,21,'shells'],snake:[10,13,'turns',1],herd:[19,24,'turns',1]};
+const MED={cook:[0,1,'missed',1],fig:[0,1,'slips',1],hum:[0,1,'slips',1],stones:[3,5,'drones left',1],way:[60,30,'squares ahead'],checkers:[7,4,'shells left'],four:[9,14,'shells used',1],dice:[20,10,'points ahead'],mancala:[12,5,'pebbles ahead'],dots:[11,9,'boxes'],reversi:[26,21,'shells'],snake:[10,13,'turns',1],herd:[19,24,'turns',1]};
 const medal=(id,v)=>{const m=MED[id],b=(x,y)=>m[3]?x<=y:x>=y;return b(v,m[0])?3:b(v,m[1])?2:1;};
 const mline=id=>{const m=MED[id];return 'GOLD: win with '+m[0]+(m[3]?' '+m[2]+' or fewer':m[2].includes('ahead')?' or more '+m[2]:m[2]==='shells left'?' or more shells left':' or more '+m[2]);};
-function give(id,key,v){const m=medal(key,v),M2=md();M2[id][di()]=Math.max(M2[id][di()],m);if(LIST.every(g=>Math.max(...M2[g.id])===3))awardOnce('dw_gold',5,'egg');return {m,t:key==='hum'||key==='fig'?(v?v+(v>1?' slips':' slip'):'no slips'):v+' '+MED[key][2]};}
+function give(id,key,v){const m=medal(key,v),M2=md();M2[id][di()]=Math.max(M2[id][di()],m);if(LIST.every(g=>Math.max(...M2[g.id])===3))awardOnce('dw_gold',5,'egg');return {m,t:key==='hum'||key==='fig'?(v?v+(v>1?' slips':' slip'):'no slips'):key==='cook'?(v?v+' went hungry':'nobody went hungry'):v+' '+MED[key][2]};}
 const result=(o,x,y)=>{twlMedal(x,y,1.5,o.m);T(MDCOL[o.m][3],x+13,y-2,MDCOL[o.m][1],8);T(o.t,x+13,y+6,'#cfe6ff',5.8);};
 let s=null,B={},M=[-9,-9],pick0=null;
 const R=n=>Math.floor(Math.random()*n),any=a=>a[R(a.length)];
@@ -25541,14 +25549,14 @@ const reach=(x,y,fn)=>{s.arm={x,y,t:0,fn,hit:false};};
 const busy=()=>s.q.length>0||!!s.arm;
 const yours=()=>s.turn==='you'&&!s.over&&!busy();
 const turn=(w,st)=>{s.turn=w;s.status=st||(w==='you'?s.G.ask:'The dweller is thinking...');if(w==='him')wait(.7,()=>s.G.ai());};
-const WIN={fig:"\u201CYou remembered all of them,\u201D he says. \u201CThey will be so pleased. I will tell them tonight.\u201D",hum:"\u201CYou have very good ears,\u201D he says. \u201CI counted them. Two.\u201D",way:"\u201CYou took the short way round,\u201D he says. \u201CI did not know there was one.\u201D",stones:"\u201CWe did it,\u201D he says. \u201CWE. I have not used that word in a very long time.\u201D",four:"\u201CFour. In a row. I was watching the other row.\u201D He looks delighted.",dice:"\u201CGreedy,\u201D he says, fondly. \u201CThe good kind.\u201D",mancala:"He counts your pebbles. Then he counts them again. \u201CHm. Yes. Well done.\u201D",dots:"\u201CSo many boxes,\u201D he says. \u201CWhat will you keep in them?\u201D",reversi:"\u201CI had that corner,\u201D he says. \u201CFor nearly a whole minute.\u201D",snake:"\u201CIn six hundred years,\u201D he says, \u201Cnobody has tried THAT.\u201D"};
+const WIN={cook:'',fig:"\u201CYou remembered all of them,\u201D he says. \u201CThey will be so pleased. I will tell them tonight.\u201D",hum:"\u201CYou have very good ears,\u201D he says. \u201CI counted them. Two.\u201D",way:"\u201CYou took the short way round,\u201D he says. \u201CI did not know there was one.\u201D",stones:"\u201CWe did it,\u201D he says. \u201CWE. I have not used that word in a very long time.\u201D",four:"\u201CFour. In a row. I was watching the other row.\u201D He looks delighted.",dice:"\u201CGreedy,\u201D he says, fondly. \u201CThe good kind.\u201D",mancala:"He counts your pebbles. Then he counts them again. \u201CHm. Yes. Well done.\u201D",dots:"\u201CSo many boxes,\u201D he says. \u201CWhat will you keep in them?\u201D",reversi:"\u201CI had that corner,\u201D he says. \u201CFor nearly a whole minute.\u201D",snake:"\u201CIn six hundred years,\u201D he says, \u201Cnobody has tried THAT.\u201D"};
 const LOSE2=["\u201CThe robot wins. It doesn\u2019t even look happy about it.\u201D","\u201CWe lost together. That is still the better way to lose.\u201D","\u201CSo many drones. Next time we save a berry.\u201D"];
 const LOSE=["\u201CYou play like someone who has opinions about dessert.\u201D","\u201CVery close. In the way that a moon is close to another moon.\u201D","\u201CAgain? I have time. I have mostly time.\u201D","\u201CThat was a move. It definitely was a move.\u201D"];
 function over(r){
   s.over=r;s.turn='none';G.ck.over=r;s.status='';const d=rec(),i=LIST.findIndex(g=>g.id===s.id),was=open(i+1);
-  if(r==='win'){s.md=give(s.id,s.id==='snake'&&s.side==='herd'?'herd':s.id,s.G.val());d.won[s.id]=1;awardOnce('dw_'+s.id,5,'checkers');if(LIST.every(g=>d.won[g.id]))awardOnce('dweller_champion',5,'egg');}
+  if(r==='win'){s.md=give(s.id,s.id==='snake'&&s.side==='herd'?'herd':s.id,s.G.val());d.won[s.id]=1;if(s.id==='cook')awardOnce('cook_win',5,'egg');else awardOnce('dw_'+s.id,5,'checkers');if(LIST.every(g=>d.won[g.id]))awardOnce('dweller_champion',5,'egg');}
   else if(r==='lose')d.lost[s.id]=(d.lost[s.id]||0)+1;
-  s.fresh=LIST[i+1]&&!was&&open(i+1)?LIST[i+1]:null;s.line=r==='win'?WIN[s.id]:r==='tie'?"\u201CNobody wins. Nobody loses. My favorite.\u201D":s.id==='stones'?LOSE2[((d.lost.stones||1)-1)%3]:LOSE[((d.lost[s.id]||1)-1)%LOSE.length];
+  s.fresh=i>=0&&LIST[i+1]&&!was&&open(i+1)?LIST[i+1]:null;s.line=r==='win'?WIN[s.id]:r==='tie'?"\u201CNobody wins. Nobody loses. My favorite.\u201D":s.id==='stones'?LOSE2[((d.lost.stones||1)-1)%3]:LOSE[((d.lost[s.id]||1)-1)%LOSE.length];
 }
 function solaFig(t){const a=1,Q={ph:''};const E=(c,x,y,rx,ry,al,r)=>{ct.globalAlpha=a*(al==null?1:al);ct.fillStyle=c;ct.beginPath();ct.ellipse(x,y,rx,ry,r||0,0,7);ct.fill();},Pl=(c,al,fn)=>{ct.globalAlpha=a*al;ct.fillStyle=c;ct.beginPath();fn();ct.closePath();ct.fill();},w=q=>Math.sin(t*1.3+q);
     for(let i=0;i<6;i++)Pl(i%2?'#FFE9A0':'#C8F0A0',.62,()=>{const k=i-2.5,ex=k*7+w(i)*5-6,ey=-8+Math.abs(k)*3+w(i+2)*3;ct.moveTo(-3+i,-46);ct.quadraticCurveTo(k*6-8+w(i)*2,-30,ex-6,ey);ct.quadraticCurveTo(k*4-1,-22,2+k*.8,-44);});        // hair, loose, like water weed
@@ -25742,7 +25750,7 @@ const way=(()=>{
         else{const c=yours()&&s.ph==='draw';for(let i=2;i>=0;i--)card('?',CX(0,1)+i*1.6,CY-i*1.1,CZ,t,c&&!i?(Math.sin(t*6)>0?'#ffe07a':'#fff'):null);}}
       if(yours()&&s.ph==='draw')btn('draw',LV[di()].you>1?'DRAW TWO CARDS':'DRAW A CARD',72,178,80,'go');
       if(!s.over)T(LV[di()].you>1?'You draw two and keep one.':LV[di()].him>1?'He draws two and keeps one.':'One card each.',yours()&&s.ph==='draw'?158:8,188,'#8aa4c0',5);},
-    val:()=>END-Math.max(0,st.pos[0]),_shp:shp,_mark:mark,_COL:COL,_DK:DK,_card:card,_who:who,_sim:()=>({fresh,pull,worth,play,LV,TL,END,PLACE,get st(){return st;},set st(v){st=v;}})};})();
+    val:()=>END-Math.max(0,st.pos[0]),_pawn:pawn,_shp:shp,_mark:mark,_COL:COL,_DK:DK,_card:card,_who:who,_sim:()=>({fresh,pull,worth,play,LV,TL,END,PLACE,get st(){return st;},set st(v){st=v;}})};})();
 // ═══ THE HUMMING STONES ═══   he taps out a tune on his crystals, you tap it back, and it grows by a note each time.
 // The tunes are the game's own (AU.TUNES): n = [Easy, Hard] notes used from the start of the melody (or from note `at`), up = semitones. Easy never needs more than four stones.
 const hum=(()=>{
@@ -26024,9 +26032,127 @@ const snake=(()=>{const X=46,Y=36,C=16.5;let sn,hs;
       hs.forEach((p,i)=>{const [x,y]=at(p,'herd',i);if(yours()&&!me())ring(x,y,7.4,s.sel===i?'#ffe07a':'rgba(159,204,255,.55)',s.sel===i?1.8:1);horseAt(x,y,1.05,t,i);});const [x,y]=at(sn,'snake');if(yours()&&me())ring(x,y,7.6,'#9fccff',1.2);snakeAt(x,y,1,t);
       T(me()?'GET TO THIS ROW':'KEEP THE SNAKE OFF THE BOTTOM ROW',X+C*4,31.5,'#ffe89a',6.4,'center');},
     val:()=>s.turns||0,_sim:()=>({bestS,bestH,sm,hm,sn,hs,xy})};})();
-const GAMES={stones,way,four,dice,mancala,dots,reversi,snake,hum,fig};
+// ═══ HAVE YOU EATEN? ═══   the Blurbian kitchen. Trays ride a belt to the cook; you drag what each order needs onto its tray, bottom to top, before it gets there.
+const cook=(()=>{
+  const I={bread:['BREAD','#d8a860'],fish:['LANTERNEEL','#4a78c8'],kelp:['KELP','#4fae5a'],shrimp:['SHRIMP','#ff9a8a'],mush:['MUSHROOM','#b07ad8'],spark:['SPARK','#ffd83a'],honey:['HONEY','#f0a020'],mint:['MINT','#7fe8b8'],stink:['STINK','#9ac030']},IK=Object.keys(I);
+  // who: how to draw them. r: the recipe, bottom to top; the first three on Easy, up to all five later. y: happy. n: it never got finished.
+  const C=[{k:'pen',n:'Penelope',d:'Almost Grilled Cheese',r:['bread','honey','bread','mint','bread'],y:"\u201CIt tastes like home,\u201D you say. \u201CIf home had more fish near it.\u201D",x:"You eat it anyway. You are very polite about it."},
+    {k:'rose',n:'Rose',d:'Something Sweet',r:['mint','honey','spark','honey','mint'],y:'Rose eats all of it. Then the napkin. Then she looks at your napkin.',x:'Rose eats the plate. She seems to think that was the order.'},
+    {k:'haz',n:'HAZ3-L',d:'Batteries',r:['spark','kelp','spark','bread','spark'],y:'HAZ3-L says: \u201Cmeal: received. mouth: not found. gratitude: above adequate.\u201D',x:'HAZ3-L says: \u201Cthis bowl contains a bowl. i will treasure it.\u201D'},
+    {k:'wr',n:'Windrush',d:'The Royal Breakfast',r:['bread','mush','honey','shrimp','mint'],y:"\u201CFit for a prince,\u201D says Windrush. \u201CI checked. I am one.\u201D",x:"\u201CI shall describe this meal to my mother,\u201D says Windrush. \u201CBriefly.\u201D"},
+    {k:'prin',n:'the princess',d:'Dock Sandwich',r:['bread','fish','kelp','bread','shrimp'],y:'The princess has already drawn a plan for seconds. It has arrows.',x:"\u201CNew plan,\u201D says the princess, and takes the spoon."},
+    {k:'chief',n:'the chief',d:'Stink Berries, Done Properly',r:['stink','mush','stink','kelp','stink'],y:'The chief closes his eyes. Everyone else moves down one table.',x:'The chief sniffs it. It does not smell bad enough. He is very sad.'},
+    {k:'golem',n:'the stone golem',d:'Crunchy',r:['bread','shrimp','bread','mush','bread'],y:'The golem takes one bite. It will finish chewing in the spring.',x:'The golem waits. It is good at that. It would still like lunch.'},
+    {k:'ant',n:'Antonio',d:'The Usual',r:['honey','spark','mint','honey','mush'],y:'Antonio nods. Once. The whole beach feels a little cooler.',x:'Antonio lowers his sunglasses. He puts them back. Nothing is said.'},
+    {k:'dw',n:'the cave dweller',d:'Lunch, Finally',r:['shrimp','kelp','mush','fish','stink'],y:"\u201CI was saving room,\u201D says the dweller. \u201CFor about four hundred years.\u201D",x:"\u201CThat is all right,\u201D says the dweller. \u201CI can wait another four hundred.\u201D"},
+    {k:'bot',n:'a very large customer',d:'NOT Fish Soup',r:['kelp','fish','shrimp','fish','kelp'],y:"\u201CIt is NOT good,\u201D says the robot, holding out the bowl for more.",x:"\u201CWHERE is my soup? I mean, I don\u2019t WANT soup. WHERE IS IT.\u201D"}];
+  const LV=[{n:6,a:3,b:3,v:11.5,gap:12,bin:0},{n:8,a:3,b:4,v:14.5,gap:9.5,bin:5},{n:10,a:4,b:5,v:15.5,gap:9.5,bin:11}],MISS=3;
+  const BY=116,DOOR=262,BIN=142,PW=320/9,EX=17;                               // the tray belt, where the kitchen starts, the top of the bins, the width of one bin
+  let st;const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const tone=(m,w,v)=>{if(!AU.on())return;AU.n++;const q=AU.Q;AU.INS.kal(q,q.sfx,440*Math.pow(2,(m-69)/12),AC.currentTime+.01+(w||0),.5,v||.17);};
+  // ── food. x,y is the middle of the bottom; one layer is about 19 wide and 7 tall ──
+  function food(k,x,y,z){ct.save();ct.translate(x,y);ct.scale(z,z);const e=a33ell,q=a33f;
+    if(k==='bread'){e('#8a5a28',0,-2.6,9.8,3.4);e('#d8a45a',0,-3.4,9.6,3.2);e('#f0cc8a',-1,-4.4,7,1.6);for(const a of [-5,-1,4])q('#b07a3a',a,-4.6,1.4,.8);}
+    else if(k==='fish'){pf('#2c4c8c',[[8,-3],[12.4,-6.4],[11.4,-.4]]);e('#3a64b4',0,-3,9.4,3);e('#7aa4e8',-1,-2,7.4,1.5);for(const a of [-2,2,5.4])q('#24407c',a,-5,1,3);q('#ffffff',-7,-4.6,2,2);q('#101828',-6.6,-4.2,1.1,1.2);q('#5a88d8',-9.6,-7,.8,3.4);e('rgba(255,240,140,.45)',-9.4,-8,2.6,2.6);e('#fff09a',-9.4,-8,1.3,1.3);}
+    else if(k==='kelp'){for(let i=0;i<6;i++){e(i%2?'#2f8a42':'#4fb45e',-7.6+i*3,-2.4-(i%2)*1.4,3.2,2.2);}for(let i=0;i<5;i++)q('#8ce08a',-7+i*3.2,-3.8-(i%2),2,.7);}
+    else if(k==='shrimp'){for(const [a,b] of [[-5,0],[4.6,0],[0,-1.6]]){ct.strokeStyle='#e86a5a';ct.lineWidth=3.2;ct.beginPath();ct.arc(a,b-2.6,2.5,.5,4.9);ct.stroke();ct.strokeStyle='#ffc0b0';ct.lineWidth=1.3;ct.beginPath();ct.arc(a,b-2.8,2.5,1.2,4.6);ct.stroke();q('#101018',a+1.4,b-5.6,.9,.9);}}
+    else if(k==='mush'){for(const [a,b,c] of [[-5.4,0,1],[5.4,0,1],[0,0,1.25]]){q('#efe4d0',a-1.1*c,b-3.4*c,2.2*c,3.4*c);e('#7c48a8',a,b-4*c,4.2*c,2.7*c);e('#b482e0',a-.6*c,b-4.8*c,2.9*c,1.4*c);q('#d8fff0',a+1.3*c,b-4.4*c,1,1);q('#d8fff0',a-2*c,b-3.7*c,1,1);}}
+    else if(k==='spark'){for(const [a,b] of [[-5.6,0],[5.6,0],[0,-.6]]){e('#c89400',a,b-2.8,3.1,3);e('#ffdc34',a-.2,b-3.2,2.6,2.5);q('#fffbd0',a-1.4,b-4.8,1.2,1);}ct.strokeStyle='#fff6a0';ct.lineWidth=.7;for(const a of [-3,3]){ct.beginPath();ct.moveTo(a,-5.4);ct.lineTo(a+1,-6.8);ct.lineTo(a-.6,-7.4);ct.lineTo(a+.6,-9);ct.stroke();}}
+    else if(k==='honey'){e('#b86c0c',0,-2.2,9.4,2.6);e('#f0a020',0,-2.9,9.2,2.6);for(const [a,h] of [[-7,2.6],[-2,3.6],[5,3]])pf('#f0a020',[[a-1.5,-2],[a+1.5,-2],[a+.7,-2+h],[a-.7,-2+h]]);e('#ffd878',-2,-4,5.4,1);}
+    else if(k==='mint'){for(const [a,r] of [[-5.4,-.4],[5.4,.4],[0,0]]){ct.save();ct.translate(a,-2.8);ct.rotate(r);e('#2aa878',0,0,4.4,2.5);e('#8cf0c4',0,-.7,3.4,1.3);q('#e8fff4',-3.4,-.4,6.8,.6);ct.restore();}}
+    else if(k==='stink'){for(const [a,b] of [[-5.4,0],[5.4,0],[0,-.8]]){e('#5a7a10',a,b-2.8,3.2,3);e('#a4cc38',a-.3,b-3.2,2.6,2.4);q('#e4f4a0',a-1.5,b-4.6,1.1,1);}ct.strokeStyle='rgba(180,220,80,.75)';ct.lineWidth=.8;for(const a of [-3.4,3.4]){ct.beginPath();for(let j=0;j<5;j++)ct.lineTo(a+Math.sin(j*1.7+st0()*3)*1.2,-6-j*1.1);ct.stroke();}}
+    ct.restore();}
+  const st0=()=>st?st.t:0;
+  function face(k,x,y,z,t){                                                    // feet at x,y; about 24 tall at z=1
+    const j=['pen','rose','haz','wr','prin','chief','golem'].indexOf(k);if(j>=0)GAMES.fig._who(j,x,y,z,t);else if(k==='ant'){ct.save();ct.translate(x,y);ct.scale(z,z);const q=a33f;q('#2b2530',-4.4,-4,2.6,4);q('#2b2530',1.8,-4,2.6,4);q('#55684e',-6,-10,12,6.6);q('#7d9474',-6,-10,12,3.4);q('#c4ccb0',-6,-8.6,3,5);q('#7d9474',-4.4,-17,9,7.6);q('#a4ba98',-4.4,-17,9,2);q('#c9a860',-8.4,-13,4.4,2.8);q('#0b0c0a',-5.6,-16.2,9.6,3);q('#6a7a8a',-4.4,-15.8,1.8,.8);q('#6a7a8a',.2,-15.8,1.8,.8);q('#1d211a',-6.4,-20.4,12,3.8);q('#1d211a',-8.6,-24,11,4.6);q('#1d211a',3.8,-19,2.4,5.4);q('#4a5444',-7.4,-23.2,6.4,1.2);q('#dfeecd',-7.4,-22.8,2.2,1);ct.restore();}else if(k==='bot')GAMES.stones._art('x',x,y,1.42*z,t);else{ct.save();ct.translate(x+1,y);ct.scale(1.6*z,1.6*z);way._pawn(0,0,0,t);ct.restore();}}
+  // ── the room ──
+  function scene(t){const q=a33f;const g=ct.createLinearGradient(0,14,0,58);g.addColorStop(0,'#f2a878');g.addColorStop(1,'#ffe0a8');ct.fillStyle=g;ct.fillRect(0,14,320,44);a33ell('#fff4c8',46,42,9,9);q('#2f86c0',0,42,320,14);for(let i=0;i<16;i++)q('#9ad8f0',(i*23+t*3)%324-4,44+i%4*2.8,6,.8);
+    for(const [x,z] of [[18,1],[222,1.1]]){pf('#7a5630',[[x-13*z,56],[x,38],[x+13*z,56]]);pf('#a07a48',[[x-13*z,56],[x,38],[x-3*z,56]]);q('#4a3018',x-3,49,6,7);}
+    q('#e8cc90',0,54,320,6);q('#6a4526',0,57,320,62);for(let i=0;i<21;i++){q('#7c5431',i*16,57,15,62);q('#5c3b20',i*16+4+(i*5)%7,66+(i*17)%42,1,9);}q('#a87a48',0,56,320,3.4);q('#c89a60',0,56,320,1);       // the counter, and the wall under it
+    for(let i=0;i<9;i++){const x=20+i*30,y=60.4+Math.sin(i*2)*.6;ct.strokeStyle='#d8c8a0';ct.lineWidth=.5;ct.beginPath();ct.moveTo(x-15,60);ct.quadraticCurveTo(x,64,x+15,60);ct.stroke();a33ell(['#ff9a5a','#ffd84a','#7ad8e8'][i%3],x,y+3,2,2.4);}
+    // the tray belt
+    q('#2a2f38',0,BY,DOOR+8,9);q('#4a525e',0,BY,DOOR+8,1.6);for(let i=0;i<25;i++){const x=((i*11.5+st.roll)%287.5)-6;if(x<DOOR+4)q('#1a1e25',x,BY+2.4,4.6,1.2);}q('#7a5a34',0,BY+9,320,2.6);for(let i=0;i<10;i++)a33ell('#5a6470',12+i*28,BY+6.2,2.3,2.3);
+    // the kitchen: a hatch, a stove, and the cook
+    q('#3a2a3c',DOOR,58,58,68);q('#54405a',DOOR,58,58,3);q('#241826',DOOR+3,64,52,50);q('#120c14',DOOR,BY-34,5,34);for(let i=0;i<4;i++)q('#4e3850',DOOR+7+i*13,67,9,1.2);
+    const b=st.cookT>0?1:0,cx=292+(b?Math.sin(t*16)*.8:0),cy=117,hop=st.happy>0?Math.abs(Math.sin(t*12))*2.4:0;a33ell('rgba(255,150,60,.2)',301,104,20,14);
+    GAMES.stones._spr('c_blu0',cx-6,cy-2-hop,40);q('#f4f0ea',cx-10.6,cy-20-hop,9,12);q('#d8d0c8',cx-10.6,cy-20-hop,9,1);a33ell('#ffffff',cx-9.6,cy-44-hop,4,3.6);a33ell('#ffffff',cx-3.2,cy-44.4-hop,4.2,3.8);a33ell('#ffffff',cx-6.4,cy-46.4-hop,4.4,3.8);q('#e4e0dc',cx-11,cy-42-hop,9.6,2.8);
+    q('#2a2f38',297,106,19,10);q('#ff8a3a',300,112+Math.sin(t*9)*.6,3,2.4);q('#ffc04a',305,111.6+Math.sin(t*11)*.6,3,3);q('#ff8a3a',310,112+Math.sin(t*8)*.6,3,2.4);const w=b?Math.sin(t*22)*1:0;q('#6a7480',298+w,97,17,9.6);q('#98a4b0',298+w,97,17,1.6);q('#6a7480',295+w,99,3,1.6);q('#6a7480',315+w,99,3,1.6);for(let i=0;i<3;i++){const u=(t*.6+i/3)%1;a33ell('#f0f0f4',303+i*4+Math.sin(u*6+i)*2,95-u*(b?30:16),1.6+u*2.6,1.3+u*2,(b?.5:.25)*(1-u));}
+    q('#6a4526',DOOR,BY+9,58,2.6);T('KITCHEN',DOOR+29,63.6,'#ffe0a8',4.6,'center');
+    // the bin belt
+    q('#20242c',0,BIN-8,320,58);q('#3a424e',0,BIN+37,320,7);for(let i=0;i<30;i++){const x=((i*11-st.off*1)%330+330)%330-8;q('#23282f',x,BIN+39.4,5,1.6);}q('#525c6a',0,BIN+37,320,1);}
+  const binX=i=>{const x=i*PW+st.off;return ((x%320)+320)%320;};
+  function bin(k,x,t,hv,glow){const c=I[k][1],q=a33f,w=PW-3.4,y=BIN;if(glow){a33f(c,x-1,y-3,w+2,41,.35+.25*Math.sin(t*6));}q('#5a4028',x,y+13,w,24);q('#76553a',x,y+13,w,2.6);q('#46301c',x+w-2,y+15,2,22);food(k,x+w/2-6,y+15.6,.86);food(k,x+w/2+6,y+15.2,.86);food(k,x+w/2,y+11,1.02);q('#76553a',x,y+14.6,w,3);
+    q(hv?'#fff6d8':'#f0e4c4',x+1.2,y+20.4,w-2.4,9.6);q(c,x+1.2,y+30.2,w-2.4,2.6);T(I[k][0],x+w/2,y+27.2,'#3a2a18',k==='fish'?4.6:5.2,'center');if(hv){ct.strokeStyle='#ffe07a';ct.lineWidth=1.2;ct.strokeRect(x-.4,y-1,w+.8,38.6);}}
+  function tray(o,t){const x=o.x,y=o.y,q=a33f,n=o.seq.length,hot=o.x/DOOR,late=!o.fly&&hot>.62,hv=st.over===o;
+    // the stack
+    q('#8a94a0',x-24,y-3.4,48,3.4);q('#c8d0d8',x-24,y-3.4,48,1.2);q('#e4eaf0',x-26,y-5,3,2.6);q('#e4eaf0',x+23,y-5,3,2.6);if(hv){ct.strokeStyle='#ffe07a';ct.lineWidth=1.2;ct.strokeRect(x-27,y-7-o.k*6.4,30+24,o.k*6.4+8);}
+    for(let i=0;i<o.k;i++){const dr=i===o.k-1?Math.max(0,o.pop):0;food(o.seq[i],x-11,y-4-i*6.4-dr*9,1.08);}
+    if(!o.fly&&o.k<n){const u=.35+.3*Math.sin(t*6);ct.save();ct.globalAlpha=u;ct.setLineDash([2,2]);ct.strokeStyle='#ffffff';ct.lineWidth=.8;ct.strokeRect(x-20.5,y-10.6-o.k*6.4,19,6.4);ct.restore();}
+    if(o.fly)return;
+    // the order: who it's for, and the stack to copy
+    const h=18+n*8.4,tx=x+1.5,ty=y-5-h;q('rgba(0,0,0,.3)',tx+1.2,ty+1.4,23,h);q('#fbf3dc',tx,ty,23,h);ct.strokeStyle=late?(Math.sin(t*12)>0?'#ff4a3a':'#ffb0a0'):'#b09a70';ct.lineWidth=late?1.6:.8;ct.strokeRect(tx,ty,23,h);
+    ct.save();ct.beginPath();ct.rect(tx+1,ty+1,21,15.6);ct.clip();q('#bfe0ea',tx+1,ty+1,21,15.6);const F={pen:[24,1.02],rose:[24,1],haz:[17.6,.78],wr:[21,.84],prin:[25,1],chief:[23,.9],golem:[21,.88],ant:[19,.72],dw:[17.6,.9],bot:[27,1.05]}[o.c.k];face(o.c.k,tx+11.5,ty+F[0],F[1],0);ct.restore();q('#d8c8a0',tx+1,ty+16.4,21,.8);
+    for(let i=0;i<n;i++){const yy=ty+h-1.4-i*8.4,done=i<o.k,now=i===o.k;if(now)q('#ffe58a',tx+1,yy-7.6,21,8.2);ct.save();if(!done&&!now)ct.globalAlpha=.92;food(o.seq[i],tx+11.5,yy-.6,.84);ct.restore();if(done){q('rgba(251,243,220,.72)',tx+1,yy-7.8,21,8.2);ct.strokeStyle='#2f9a4a';ct.lineWidth=1.5;ct.beginPath();ct.moveTo(tx+8,yy-3.8);ct.lineTo(tx+10.6,yy-1.6);ct.lineTo(tx+15.4,yy-6.6);ct.stroke();}}
+    if(o.k<n){const yy=ty+h-5-o.k*8.4,a=Math.sin(t*7)*1;pf('#e0402a',[[tx+29+a,yy-3],[tx+24.4+a,yy],[tx+29+a,yy+3]]);}}
+  // ── what happens ──
+  const recipe=c=>{const L=LV[di()],n=L.a+R(L.b-L.a+1);return c.r.slice(0,n);};
+  const spawn=()=>{const c=st.q.shift();if(!c)return;const o={c,seq:recipe(c),x:-30,y:BY,k:0,pop:0,fly:0};st.tr.push(o);st.gap=LV[di()].gap;S.paper();};
+  const serve=(c,ok)=>st.srv.push({c,ok,t:0});
+  const finish=o=>{o.fly=.001;o.x0=o.x;st.ok++;[72,76,79,84].forEach((m,i)=>tone(m,i*.07));};
+  const drop=(k,x,y)=>{let b=null,bd=34;for(const o of st.tr){if(o.fly)continue;const d=Math.abs(x-o.x);if(d<bd&&y>o.y-62&&y<o.y+18){bd=d;b=o;}}
+    if(!b){st.fall.push({k,x,y,vx:0,vy:-20,t:0});S.tick();return;}
+    if(b.seq[b.k]===k){b.k++;b.pop=1;tone(64+b.k*3);S.clack();if(b.k>=b.seq.length)finish(b);}
+    else{S.err();st.oops++;b.x+=b.x<DOOR-60?9:0;st.fall.push({k,x:b.x-11,y:b.y-6-b.k*6.4,vx:x<b.x?-44:44,vy:-74,t:0});st.note={s:'Not yet! '+b.c.n[0].toUpperCase()+b.c.n.slice(1)+' needs '+I[b.seq[b.k]][0]+' next.',t:2.2};}};
+  const over2=(x,y)=>{let b=null,bd=34;for(const o of st.tr){if(o.fly)continue;const d=Math.abs(x-o.x);if(d<bd&&y>o.y-62&&y<o.y+18){bd=d;b=o;}}return b;};
+  const binAt=(x,y)=>{if(y<BIN-4||y>BIN+38)return -1;for(let i=0;i<9;i++){const a=binX(i);for(const s0 of [a,a-320])if(x>=s0-1.7&&x<s0+PW-1.7)return i;}return -1;};
+  const LIFT=()=>TOUCH?11:0;
+  const cap=x=>x[0].toUpperCase()+x.slice(1);
+  function card(t){                                                            // the end of the shift
+    const w=s.over==='win';a33f('rgba(6,10,16,.62)',0,14,320,186);box(50,40,220,122,'#1b2330','#5a7ba0');T(w?'EVERYBODY HAS EATEN!':'THE KITCHEN IS CLOSED.',160,56,w?'#8fffb0':'#ffb6ae',10,'center');let y=wrap(s.line,64,70,192,'#dfe9f4',6.6,8.6);
+    T('Served: '+st.ok+' of '+LV[di()].n,64,y+14,'#ffe89a',6.6);T('Wrong tries: '+st.oops,64,y+23,'#a8bcd0',6);if(s.md)result(s.md,176,y+27);
+    btn('again','PLAY AGAIN',84,140,70,'go');btn('leave','LEAVE',166,140,70);}
+  return {full:1,ask:'',_st:()=>st,_binX:binX,_food:food,_face:face,PW,BIN,_lift:LIFT,
+    start(){const L=LV[di()];st={t:0,q:shuf(C.slice()).slice(0,L.n),tr:[],srv:[],fall:[],hold:null,over:null,off:0,roll:0,ok:0,miss:0,oops:0,gap:0,cookT:0,happy:0,note:null,end:0,first:1};s.turn='you';st.ready=2.4;},
+    ai(){},
+    tick(dt){const L=LV[di()];st.t+=dt;st.off+=L.bin*dt;st.cookT=Math.max(0,st.cookT-dt);st.happy=Math.max(0,st.happy-dt);if(st.note&&(st.note.t-=dt)<=0)st.note=null;
+      if(st.ready>0){st.ready-=dt;if(st.ready<=0)spawn();return;}
+      st.roll+=L.v*dt;st.gap-=dt;const act=st.tr.filter(o=>!o.fly),last=st.tr.reduce((m,o)=>o.fly?m:Math.min(m,o.x),999);if(st.q.length&&((st.gap<=0&&last>62)||(!act.length&&st.gap<L.gap-1.1)))spawn();
+      for(const o of st.tr){o.pop=Math.max(0,o.pop-dt*5);if(o.fly){o.fly+=dt/.62;const u=Math.min(1,o.fly);o.x=o.x0+(DOOR+14-o.x0)*ckEase(u);o.y=BY-Math.sin(u*Math.PI)*26;if(o.fly>=1){o.gone=1;st.cookT=1.2;st.happy=1.2;st.first=0;serve(o.c,1);}}
+        else{o.x+=L.v*dt;if(o.x>=DOOR+4){o.gone=1;st.miss++;st.cookT=1;S.err();serve(o.c,0);if(st.miss>=MISS&&!st.end)st.end=2.6;}}}
+      st.tr=st.tr.filter(o=>!o.gone);for(const f of st.fall){f.t+=dt;f.vy+=dt*260;f.x+=f.vx*dt;f.y+=f.vy*dt;}st.fall=st.fall.filter(f=>f.t<1&&f.y<210);
+      if(st.srv.length){const v=st.srv[0];if(!v.t&&v.ok)S.pick();v.t+=dt;if(v.t>(st.srv.length>1?2.3:4.4))st.srv.shift();}
+      if(st.hold)st.over=over2(st.hold.x,st.hold.y);else st.over=null;
+      if(!st.q.length&&!st.tr.length&&!st.end)st.end=st.srv.length?3:.6;
+      if(st.end){st.end-=dt;if(st.end<=0){const w=st.miss<MISS;st.hold=null;over(w?'win':'lose');s.line=w?any(["The cook takes off his hat and bows to you. There is a shrimp in the hat.","\u201CHave you eaten?\u201D asks the matriarch. You have not. She already has a bowl ready.","The cook says you can come back any time. He says it with his mouth full."]):any(["Three trays went by empty. \u201CThey can have soup,\u201D says the cook. \u201CThere is always soup.\u201D","The cook looks at the empty trays, then at you. \u201CLunch is hard,\u201D he says kindly."]);}}},
+    down(x,y){if(s.over||st.ready>0)return false;const h=st.hold;if(h&&h.stick){h.x=x;h.y=y-LIFT();h.stick=false;h.again=1;const i=binAt(x,y);if(i>=0){h.k=IK[i];h.sx=x;h.sy=y;h.far=0;h.again=0;}return true;}
+      const i=binAt(x,y);if(i<0)return false;st.hold={k:IK[i],x,y:y-LIFT(),sx:x,sy:y,far:0};S.pick();return true;},
+    move(x,y){const h=st.hold;if(!h)return;h.x=x;h.y=y-LIFT();if(Math.hypot(x-h.sx,y-h.sy)>6)h.far=1;},
+    up(){const h=st.hold;if(!h||h.stick)return;if(!h.far&&!h.again){h.stick=true;return;}st.hold=null;drop(h.k,h.x,h.y);},      // a click without a drag picks it up, and the next click puts it down
+    click(){},
+    draw(t){a33f('#0b1018',0,0,320,200);scene(st.t);
+      // whoever is eating
+      const v=st.srv[0];if(v){const u=Math.min(1,v.t*4),k=ckEase(u);ct.save();ct.beginPath();ct.rect(0,14,320,42.6);ct.clip();face(v.c.k,84,57+(1-k)*30-(v.ok?Math.abs(Math.sin(v.t*7))*Math.max(0,2-v.t*1.2)*1.6:0),1.42,st.t);ct.restore();if(k>.9){a33ell('#e8eef4',103,55.6,7,1.8);if(v.ok){food(v.c.r[1],103,55,.7);food(v.c.r[0],103,51,.6);for(let i=0;i<3;i++)T('\u2665',74+i*9,30-((v.t*9+i*5)%16),'#ff6a8a',6);}else{a33ell('#7a8a60',103,53.6,5,2.4);T('?',101,49,'#ff9a8a',7);}
+          box(114,18,144,34,'rgba(255,250,232,.96)','#b09a70');T((v.ok?v.c.d:'Um').toUpperCase(),119,26,v.ok?'#2f7a3a':'#a83a2a',5);ct.font='5.4px monospace';ct.fillStyle='#2a2018';a33WrapText(v.ok?v.c.y:v.c.x,119,33,135,6.2);}}
+      const tut=st.first&&st.tr[0]&&!st.tr[0].fly?st.tr[0].seq[st.tr[0].k]:null,hv=!st.hold&&!TOUCH&&!s.over?binAt(M[0],M[1]):-1;
+      IK.forEach((k,i)=>{const x=binX(i)+1.7;for(const q of x>320-PW?[x,x-320]:[x])bin(k,q,st.t,hv===i,tut===k&&!st.hold);});
+      for(const o of st.tr)tray(o,st.t);
+      for(const f of st.fall){ct.save();ct.translate(f.x,f.y);ct.rotate(f.t*5*(f.vx<0?-1:1));food(f.k,0,3,1.08);ct.restore();}
+      if(st.hold){const h=st.hold;a33ell('rgba(0,0,0,.28)',h.x,h.y+7,9,2.4);food(h.k,h.x,h.y+3,1.3);}
+      // the top line
+      a33f('#101826',0,0,320,14);a33f('#3a5470',0,13.4,320,.8);T('HAVE YOU EATEN?',5,9.8,'#ffe89a',7.6);const L=LV[di()];T('SERVED '+st.ok+'/'+L.n,104,9.6,'#8fffb0',6.4);for(let i=0;i<MISS;i++){const x=172+i*13,on=i<MISS-st.miss;a33ell(on?'#e8eef4':'#38424e',x,8.2,4.8,2.2);a33ell(on?'#ff9a4a':'#2a323c',x,6.8,3,1.8);}
+      if(!s.over){box(222,1.4,42,10.6,'#233246','#5a7ba0');T('RULES',243,8.8,'#dfe9f4',5.8,'center');B.rules=[222,0,42,13];box(269,1.4,46,10.6,'#233246','#5a7ba0');T('LEAVE',292,8.8,'#dfe9f4',5.8,'center');B.leave=[269,0,46,13];}
+      const tx=st.note?st.note.s:st.first&&st.tr.length?(st.hold?'Now drop it on the tray!':'Drag the glowing food onto the tray. Bottom of the order first!'):'';if(tx&&!s.over){const w=tx.length*3.42+10;a33f('rgba(10,16,26,.86)',160-w/2,BIN-14.4,w,9.6);T(tx,160,BIN-7.6,st.note?'#ffb6ae':'#ffe89a',5.7,'center');}
+      if(st.ready>0){a33f('rgba(6,10,16,.5)',0,14,320,186);T(st.ready>1.5?'READY...':st.ready>.6?'STEADY...':'LUNCH!',160,96,'#ffe89a',18,'center');T(cap(L.n+' hungry customers. Three empty trays and the kitchen closes.'),160,112,'#ffffff',6,'center');}
+      if(s.over)card(t);},
+    val:()=>st.miss};})();
+{const at=e=>{const r=e._mapped?cv.getBoundingClientRect():cvReal();return [(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*200/r.height];},on=()=>s&&s.G.down&&G.room==='area7'&&G.ck&&G.ck.active&&!G.ck.page&&!s.over;
+  window.addEventListener('pointerdown',e=>{if(!on()||e.target!==cv||e.button>0)return;const p=at(e);M=p;if(s.G.down(...p)){e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}}},true);
+  window.addEventListener('pointermove',e=>{if(!on())return;M=at(e);s.G.move(...M);},true);
+  window.addEventListener('pointerup',()=>{if(on())s.G.up();},true);window.addEventListener('pointercancel',()=>{if(on())cook._st().hold=null;},true);}
+const GAMES={cook,stones,way,four,dice,mancala,dots,reversi,snake,hum,fig};
 // ── little pictures for the how-to-play pages ──
 const PIC={
+ cook(x,y,t){const Q=['bread','honey','bread'],u=(t*.7)%4,n=Math.min(3,Math.floor(u)),f=u-n,F=GAMES.cook._food;a33f('#2a2f38',x,y+58,92,6);a33f('#c8d0d8',x+18,y+55,44,3);for(let i=0;i<n;i++)F(Q[i],x+31,y+55-i*6.6,1.1);if(n<3){const k=Math.min(1,f*1.5);F(Q[n],x+(n===1?70:26)+(x+31-(x+(n===1?70:26)))*k,y+88+(55-n*6.6-88)*k-Math.sin(k*3.14)*6,1.2);}a33f('#fbf3dc',x+46,y+14,22,41);GAMES.cook._face('pen',x+57,y+36,.9,0);a33f('#fbf3dc',x+46,y+30,22,25);Q.forEach((k,i)=>F(k,x+57,y+54-i*8,.84));for(const [k,a] of [['bread',26],['honey',70]]){a33f('#5a4028',x+a-14,y+84,28,12);F(k,x+a,y+85,1);T(k.toUpperCase(),x+a,y+92.6,'#ffe89a',5,'center');}T('copy the order!',x+46,y+9,'#8fffb0',6,'center');},
  fig(x,y,t){const Q=[0,4,2],n=Math.floor(t*1.5)%8,g=n<3?Q[n]:n>3&&n<7?Q[n-4]:-1,W=[0,3,2,9,1,11];for(let i=0;i<6;i++){const a=x+16+(i%3)*30,b=y+30+(i/3|0)*32;if(g===i)a33ell('#ffe89a',a,b-10,14,14,.4);a33ell('#4a3420',a,b+2,12,2.8);a33ell(g===i?'#ffe89a':'#a47c50',a,b+.8,12,2.6);GAMES.fig._who(W[i],a,b+1-(g===i?2:0),.86,t);}for(let j=0;j<3;j++){box(x+16+j*21,y+70,19,18,'#141c28','#5a7ba0');if(n>3&&j<=n-4)GAMES.fig._who(W[Q[j]],x+25.5+j*21,y+86.4,.58,t);}T(n<4?'he shows you...':'...you tap them back',x+46,y+98,'#8fffb0',6,'center');},
  hum(x,y,t){const Q=[0,2,1,3],n=Math.floor(t*1.7)%7,on=n<4?Q[n]:-1;ct.save();ct.translate(x+2,y+82);ct.scale(.74,.74);ct.translate(0,-150);for(let i=0;i<4;i++)GAMES.hum._crystal(i,17+i*29,84-i*14,on===i?1-((t*1.7)%1)*.7:0,t);ct.restore();a33f('#6d6078',x,y+82,92,4);if(on>=0)T('\u266A',x+11+on*21.5,y+14+on*10-((t*1.7)%1)*6,'#fff0b0',9);T(n<4?'he plays it...':'...you play it back',x+46,y+98,'#8fffb0',6,'center');},
  way(x,y,t){const C=GAMES.way._card;C('b',x+5,y+3,1.1,t);C('g2',x+36,y+3,1.1,t);C('L1',x+64,y+3,1.1,t);T('next',x+18,y+43,'#8fffb0',5.4,'center');T('second',x+49,y+43,'#8fffb0',5.4,'center');T('go there',x+78,y+43,'#8fffb0',5.4,'center');const K=['#FFD24A','#4AA8FF','#E8504A','#4FD06A','#B27CF2','#F5923A','#FFD24A'];K.forEach((c,i)=>{a33f('#0a0e14',x+3+i*12.6,y+61,12,12);a33f(c,x+3.7+i*12.6,y+61.7,10.6,10.6);});const u=(t*.6)%2.2,k=Math.min(4,u*2.8),j=Math.abs(Math.sin(k*Math.PI))*5,im=GAMES.stones._im('ps');if(im.width)ct.drawImage(im,x+1+k*12.6,y+50-j,15,18);GAMES.stones._drn(x+14,y+88,1.3,t,0);T('miss a turn',x+26,y+90,'#ff9a8a',5.6);},
@@ -26052,23 +26178,24 @@ function menu(t){                                                            // 
   for(let i=0;i<P;i++)dot(160+(i-(P-1)/2)*8,166,1.7,i===pgN?'#ffe89a':'#46586e');
 }
 function menuClick(x,y){for(const k in B)if(inB(B[k],x,y)){if(k==='more'||k==='prev'){S.paper();pgN+=k==='more'?1:-1;return;}if(k==='leave'){G.a33_confirm=false;S.ui();msg("The dweller nods, unbothered, and settles back to wait. The boards stay out, just in case.");}else{S.paper();G.a33_confirm=false;page(k,false);}return;}}
-function page(id,back){pgN=Math.floor(LIST.findIndex(g=>g.id===id)/PER);if(!back)G.ck={active:true,dw:true};G.ck.page=id;G.ck.back=back;msg(back?"":id==='fig'?"“I carved these to remember everyone I have met,” says the dweller. “Then I met you, and had to start again.”":id==='hum'?"“These grew here by themselves,” says the dweller. “It took nine thousand years before one of them was in tune.”":id==='way'?"“I made this one after a long walk,” says the dweller. “It was four hundred years ago. My feet are still thinking about it.”":id==='stones'?"The dweller painted this one himself. “It came to me in a dream,” he says. “You were in it. You were taller.”":"The dweller waits while you read the rules. He's good at waiting.");}
+function page(id,back){if(id!=='cook')pgN=Math.floor(LIST.findIndex(g=>g.id===id)/PER);if(!back)G.ck={active:true,dw:true};G.ck.page=id;G.ck.back=back;msg(back?"":id==='cook'?"“Have you eaten?” says the matriarch. “Good. Then you can help.”":id==='fig'?"“I carved these to remember everyone I have met,” says the dweller. “Then I met you, and had to start again.”":id==='hum'?"“These grew here by themselves,” says the dweller. “It took nine thousand years before one of them was in tune.”":id==='way'?"“I made this one after a long walk,” says the dweller. “It was four hundred years ago. My feet are still thinking about it.”":id==='stones'?"The dweller painted this one himself. “It came to me in a dream,” he says. “You were in it. You were taller.”":"The dweller waits while you read the rules. He's good at waiting.");}
 function drawPage(t){
   const id=G.ck.page,g=byId(id);B={};a33f('rgba(4,8,14,.94)',0,0,320,200);box(6,14,308,182,'#141c28','#5a7ba0');T('HOW TO PLAY: '+g.n.toUpperCase(),160,27,'#ffe89a',9,'center');
   const n=g.how.reduce((a,h)=>a+h[1].length,0),z=n>620?5.5:n>430?6:6.4,lh=n>620?6.05:n>430?7.2:7.8;let y=39;for(const [h,x] of g.how){T(h,14,y,'#55FFFF',6.8);y=wrap(x,14,y+lh,196,'#eef4fa',z,lh)+lh+3.4;}
   box(214,36,94,106,'#0e141e','#39506a');PIC[id](215,38,t);
   {const lv=di();if(!G.ck.back){const bt=(i,x,y,w)=>{const on=i===lv;box(x,y,w,12.6,on?['#2f6a34','#8a6a1c','#8a2f24'][i]:'#1b2532',on?['#8fe08a','#ffd860','#ff9a80'][i]:'#3f5670');T(DN[i],x+w/2,y+9,on?'#ffffff':'#8aa4c0',6.4,'center');B['di'+i]=[x,y,w,12.6];};bt(0,214,144,46);bt(1,262,144,46);bt(2,214,159,94);}
    else T(DN[lv],261,154,['#8fe08a','#ffd860','#ff9a80'][lv],7.5,'center');
-   const m2=md()[id][lv];twlMedal(100,185,.8,m2);T(id==='snake'?'GOLD: snake in 10 turns, herd in 19':id==='stones'?'GOLD: 3 or fewer drones left':id==='way'?'GOLD: win by 60 squares or more':id==='hum'||id==='fig'?'GOLD: no slips at all':mline(id),110,187.4,'#ffe89a',5);}
+   const m2=md()[id][lv];twlMedal(100,185,.8,m2);T(id==='snake'?'GOLD: snake in 10 turns, herd in 19':id==='stones'?'GOLD: 3 or fewer drones left':id==='way'?'GOLD: win by 60 squares or more':id==='cook'?'GOLD: everybody gets lunch':id==='hum'||id==='fig'?'GOLD: no slips at all':mline(id),110,187.4,'#ffe89a',5);}
   if(G.ck.back)btn('play','BACK TO THE GAME',214,176,94,'go');
   else if(id==='snake'){btn('snake','SNAKE',214,176,38,'go');btn('herd','LANDHORSES',255,176,53,'go');btn('games','OTHER GAMES',14,176,76);}
-  else{btn('play','START PLAYING',214,176,94,'go');btn('games','OTHER GAMES',14,176,76);}
+  else{btn('play','START PLAYING',214,176,94,'go');btn('games',id==='cook'?'NOT RIGHT NOW':'OTHER GAMES',14,176,76);}
 }
 function begin(id,side){
   if(id==='checkers'){ckStart();return;}
   s={md:null,turns:0,id,G:GAMES[id],side,q:[],arm:null,turn:'you',over:null,status:'',fresh:null};G.ck={active:true,dw:true,over:null};s.G.start();msg("");
 }
 function drawGame(t){
+  if(s.G.full){B={};s.G.draw(t);return;}
   B={};a33f('rgba(6,10,16,.93)',0,0,320,200);const g=byId(s.id);T(g.n.toUpperCase(),12,21,'#ffe89a',9);s.G.draw(t);
   if(s.arm){const a=s.arm;arm(a.x,a.y,a.hit?1-Math.min(1,(a.t-.5)/.35):Math.min(1,a.t/.5));}
   // his face, watching
@@ -26086,16 +26213,16 @@ function tick(dt){
   if(!s.arm||s.arm.hit){const Q=s.q;s.q=[];for(const w of Q){w.t-=dt;if(w.t>0)s.q.push(w);else w.fn();}}
   if(!s.over)s.G.tick(dt);
 }
-const leave=()=>{s=null;ckExit();S.ui();msg("The dweller packs the pieces away, one at a time, and waves with about half of his fingers.");};
+const leave=()=>{const ck=G.room==='area7';s=null;ckExit();S.ui();msg(ck?'\u201CCome back when you are hungry,\u201D says the matriarch. \u201COr when they are.\u201D':"The dweller packs the pieces away, one at a time, and waves with about half of his fingers.");};
 function click(x,y){
   const hit=k=>inB(B[k],x,y);
-  if(G.ck.page){const id=G.ck.page;if(hit('games')){S.paper();G.ck.active=false;G.ck=null;a33OpenConfirm();return;}for(let i=0;i<3;i++)if(!G.ck.back&&hit('di'+i)){S.ui();rec().di=i;return;}if(hit('play')){S.ui();if(G.ck.back){G.ck.page=null;return;}begin(id);return;}if(hit('snake')||hit('herd')){S.ui();begin('snake',hit('snake')?'snake':'herd');}return;}
+  if(G.ck.page){const id=G.ck.page;if(hit('games')&&id==='cook'){leave();return;}if(hit('games')){S.paper();G.ck.active=false;G.ck=null;a33OpenConfirm();return;}for(let i=0;i<3;i++)if(!G.ck.back&&hit('di'+i)){S.ui();rec().di=i;return;}if(hit('play')){S.ui();if(G.ck.back){G.ck.page=null;return;}begin(id);return;}if(hit('snake')||hit('herd')){S.ui();begin('snake',hit('snake')?'snake':'herd');}return;}
   if(!s)return;if(hit('leave')){if(s.G.quit)s.G.quit();leave();return;}
   if(s.over){if(hit('again')){S.ui();begin(s.id,s.side);}else if(hit('next')){const id=s.fresh.id;S.paper();s=null;page(id,false);}else if(hit('games')){S.paper();s=null;G.ck.active=false;G.ck=null;a33OpenConfirm();}return;}
   if(hit('rules')){S.paper();page(s.id,true);return;}
   s.G.click(x,y);
 }
-cv.addEventListener('mousemove',e=>{if(G.room!=='area33')return;const r=cv.getBoundingClientRect();M=[(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*200/r.height];});
+cv.addEventListener('mousemove',e=>{if(G.room!=='area33'&&!(G.room==='area7'&&G.ck))return;const r=cv.getBoundingClientRect();M=[(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*200/r.height];});
 return {di,md,give,result,DN,MED,LIST,menu,menuClick,page,draw,tick,click,begin,open,rec,GAMES,hush:()=>!!(s&&s.id==='hum'&&G.ck&&G.ck.active),get s(){return s;},get B(){return B;},_set:o=>{s=o;},_win:()=>{s.q=[];s.arm=null;over('win');}};
 })();
 
@@ -29215,11 +29342,11 @@ const SP7=[
    look:()=>{
      G.a7_fireLooks=(G.a7_fireLooks||0)+1;
      if(G.a7_fireLooks===1){award('cookfire_look',1,'egg');
-       return "A pot hanging over a bed of coals. Something creamy and yellow in it, with bits. The bits move when the pot swings, which you have decided is because the pot is swinging.";}
+       return "A pot hanging over a bed of coals. Something creamy and yellow in it, with bits. The bits move when the pot swings, which you have decided is because the pot is swinging. The cook could use some help.";}
      if(G.a7_fireLooks===2)return "Nobody has put wood on it in a while. It's all embers now, breathing away to themselves.";
-     return "Still bubbling. Still full of bits. You are choosing not to learn any more about the bits.";
+     return "Still bubbling. Still full of bits. A long line of hungry people, and only one cook. He looks like he could use some help.";
    },
-   use:"You are not helping yourself to a stranger's dinner, however good it smells. And it does smell good, which is the annoying part."},
+   use:()=>{G.a7_hov=null;S.paper();DW.page('cook',false);return null;}},
   {id:'nets7',n:'the drying racks',x:76,y:124,w:26,h:18,wx:88,wy:148,
    look:"Driftwood frames strung with net, and a couple of long silver things hung up to dry. You decide not to ask what they were.",
    use:"The netting is finer than anything you've seen. Whoever wove this was not in a hurry."},
