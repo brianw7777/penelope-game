@@ -250,7 +250,7 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v2.37';
+const VERSION='v2.39';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
   GM.title=title;                                    // what a saved game is called
@@ -9437,7 +9437,7 @@ const ACC_PTS={
  ship:{hatch_key:2,crates_moved:2,hatch_unlocked:5,pod_launched:5,egg_window:3},
  1:{visit_1:2,visit_11:2,a1_summit:5,a1_ring:1,a1_chirp:1,a1_chirrup_pee:3,a1_chirrup_poop:3,a1_mint:2,a11_view:1,a11_thunder:3,vyr_revive:10,vyr_escape:20,vyr_escape_nohit:5,vyr_bigbat:15,vyr_bigbat_untouched:5,vyr_bullseye:3,vyr_webripper:3,fish_puffling:2,fish_sandsqueak:2,fish_mistfin:2,fish_tumble:2,fish_nymph:2},
  2:{visit_2:2,vyr_yellow:25,stone_placed_tri:2,stone_placed_dia:2,stone_placed_cir:2,stone_placed_sq:2,door_opened:25,part_tail:3,spring_water:3,egg_glow:3,egg_volcano:5},
- 3:{visit_3:2,visit_31:2,visit_32:2,visit_33:2,riddles_solved:20,red_stone:5,checkers_win:15,dw_stones:5,dw_four:5,dw_dice:5,dw_mancala:5,dw_dots:5,dw_reversi:5,dw_snake:5,dweller_champion:5,dw_gold:5,landhorse_egg:15,landhorse_hatched:15,fish_trout:5,egg_swing:3,egg_motes:3},
+ 3:{visit_3:2,visit_31:2,visit_32:2,visit_33:2,riddles_solved:20,red_stone:5,checkers_win:15,dw_stones:5,dw_way:5,dw_four:5,dw_dice:5,dw_mancala:5,dw_dots:5,dw_reversi:5,dw_snake:5,dweller_champion:5,dw_gold:5,landhorse_egg:15,landhorse_hatched:15,fish_trout:5,egg_swing:3,egg_motes:3},
  4:{visit_4:2,part_front:3,robot_cat_cleared:10,berry_spark:3,berry_stink:3,berry_speed:3,lucky_frog:3,fish_flapjack:2,fish_pebblejaw:2,fish_greenbeard:2,fish_cling:2,fish_glasstail:2,egg_monster:3,egg_moon:5},
  5:{visit_5:2,part_head:3,haz3l_reactivated:25,egg_hair:3},
  6:{visit_6:2,visit_61:2,visit_62:2,visit_63:2,part_rear:3,branch_down:8,pibblet_home:10,baby_rescued:15,spider_escape:10,nest_feather:5,vertigo:4,treetop_found:5,treetop_flight:5,egg_butterfly:3,toot_hatched:10,arcade_1:5,arcade_2:5,arcade_3:5,arcade_4:5,arcade_5:5,arcade_6:5,arcade_gold:5},
@@ -12757,18 +12757,29 @@ function a6NorthTrailArt(t){
   ct.fillStyle=g; ct.beginPath();ct.moveTo(186,100);ct.lineTo(210,100);ct.lineTo(220,150);ct.lineTo(176,150);ct.closePath();ct.fill();
   for(let i=0;i<8;i++){a6f('#7e9a68',186+((i*13)%30),104+i*5,2,2,.5);}   // stepping-stone hint on the trail
   // v2.37: a worn dirt track up the middle, matching the south path, so it reads as a way out
-  for(let y=100;y<152;y++)a6TrackRow(y,1);
+  for(let y=100;y<152;y++)a6TrackRow(y);
+  // leaves over the far end, so it goes INTO the trees instead of stopping at a straight edge
+  [[188,99,8,6],[208,98,9,6.5],[198,95,9,6]].forEach(([x,y,a,b],i)=>{a6ell(i%2?A6P.ug1b:A6P.ug1a,x,y,a,b);a6ell(A6P.ugHiB,x-2,y-2,a*.5,b*.4,.3);});
   // framing foliage around the trail mouth
   a6ell(A6P.farHi,176,104,12,16); a6ell(A6P.farHi,222,104,12,16);
 }
 // the track carries on over the tree roots and out onto the grass, where it fades away (v2.37)
-function a6TrailFoot(){for(let y=144;y<170;y++)a6TrackRow(y,y<160?1:(170-y)/10);}
-// one row of the track: narrow and far away at the top, winding, wide at her feet
-function a6TrackRow(y,a){
+function a6TrailFoot(){
+  // the ground between the trees stands higher than the path behind it: a grassy lip hides where the path goes
+  const top=x=>{const d=(x-199)/27;return 150-4.2*Math.max(0,1-d*d)+a6nz(x,2.6)*.9;};
+  for(let x=172;x<227;x++){const y=top(x);a6f(A6P.grDk,x,y,1,160-y);a6f(A6P.gr,x,y,1,4.5);a6f(A6P.grHi,x,y,1,1,.75);}
+  for(let k=0;k<30;k++){const x=175+k*1.68,h=2.4+((k*7)%5)*.75,l=((k*5)%3-1)*.7,y=top(x)+1.2;                 // blades standing up in front of it
+    ct.strokeStyle=k%3?A6P.grHi:(k%2?'#5f8a44':A6P.gr);ct.lineWidth=.9;ct.beginPath();ct.moveTo(x,y);ct.lineTo(x+l,y-h);ct.stroke();}
+  a6Bush(181,150,8,6,'#16401f','#286130','#43944a',0,.9);
+  a6Bush(217,150,9,6,'#143c34','#1f5a4c','#2f8272',0,1.7);
+}
+// one row of the path: narrow and far away at the top, winding, wide where it drops out of sight behind the lip
+function a6TrackRow(y){
   const u=(y-100)/70,w=2.6+u*u*15,c=198+Math.sin(u*5.6)*5*(.45+u*.55);
-  a6f('#a8875a',c-w,y,w*2,1,a);a6f('#c6a674',c-w*.6,y,w*1.1,1,.6*a);
-  a6f('#7c603e',c-w,y,1.2,1,.8*a);a6f('#7c603e',c+w-1.2,y,1.2,1,.8*a);
-  if(y%5===0){const q=a6nz(y,3.7);a6f('#8a6c48',c+q*w*.7,y,1+u*2.4,1,.8*a);}
+  a6f('#8c6d49',c-w,y,w*2,1);a6f('#a5855a',c-w*.6,y,w*1.1,1,.6);
+  a6f('#5f4830',c-w,y,1.2,1,.8);a6f('#5f4830',c+w-1.2,y,1.2,1,.8);
+  if(y%5===0){const q=a6nz(y,3.7);a6f('#6f5538',c+q*w*.7,y,1+u*2.4,1,.8);}
+  if(y>138)a6f('#1a2412',c-w,y,w*2,1,(y-138)/9*.42);                                                          // shade under the lip
 }
 // ── the huge a6Trees ──
 function a6Trunk(x,wTop,wBot,t){
@@ -12908,6 +12919,10 @@ function a6Ground(t){
   // south exit — a downhill path to the front-right (→ Area 9)
   ct.fillStyle=A6P.dirt; ct.beginPath();ct.moveTo(196,200);ct.lineTo(232,200);ct.lineTo(222,176);ct.lineTo(206,176);ct.closePath();ct.fill();
   for(let i=0;i<7;i++)a6f(A6P.dirtHi,200+((i*9)%24),178+i*3,3,2,.6);
+  // its far end wears away into the forest grass instead of stopping at a straight line
+  for(let y=157;y<176;y++){const u=(y-156)/20,e=Math.pow(u,1.25),c=214-(1-u)*2.5,h=8+(1-u)*1.2;
+    for(let x=Math.floor(c-h);x<c+h;x++){const d=Math.abs(x+.5-c)/h,g=Math.min(1,(1-d)*2.6),k=e*(g+(1-g)*u*u*u)*(1-.22*(1-u)*(1+a6nz(x*3+y*7,1.7)));if(k>.02)a6f(A6P.dirt,x,y,1,1,Math.min(1,k));}}
+  for(let i=0;i<9;i++){const y=163+(i*5)%13;a6f(A6P.gr,206+(i*7)%16,y,1,2.4,.75);}
 }
 // ── ambient life ──
 function a6Butterflies(t){
@@ -25479,6 +25494,7 @@ const DW=(()=>{
 const LIST=[
  {id:'checkers',n:'Seashell Checkers',pts:0,how:[['GOAL','Take all twelve red shells, or leave the dweller with no move.'],['YOUR TURN','Tap a blue shell, then tap a lit-up square. Shells move one square diagonally, toward the dweller.'],['TAKING SHELLS','If a red shell is next to yours and the square behind it is empty, jump over it to take it. If you can jump again from there, you keep going. You never have to jump if you don\u2019t want to.'],['CROWNS','Reach the far row and your shell gets a crown. Crowned shells can go backward too.']]},
  {id:'stones',n:'Stones and Drones',pts:5,how:[['GOAL','You and the dweller are a team! Get all four spirit stones into the Ancient Door before the robot lands four drones on any one homeland.'],['YOUR TURN','Draw a card, then do ONE thing if you like: place a stone, zap a drone, or use Rose. Hold five cards at most.'],['PLACE A STONE','Trade in three friends of the same color from your own hand. Sola counts as any color.'],['ZAP A DRONE','Use up a spark berry. One of you must be holding a friend from that homeland. The friend stays.'],['ROSE','She carries one of your cards to your teammate. Save her for the right moment.'],['THE ROBOT','Draw him and a drone lands somewhere, and you can\u2019t do anything that turn. Homelands still need guarding after their stone is placed!']]},
+ {id:'way',n:'The Long Way Round',pts:5,how:[['GOAL','Get from the crash site to the Ancient Door before the dweller does.'],['YOUR TURN','Draw a card and walk to the next square of that color. Two squares on the card? Go to the second one.'],['PLACES','A card with a picture takes you straight to that place. Forward, or all the way BACK!'],['SHORTCUTS','Stop at the bottom of the vine, or on Tootlewing\u2019s square, and up you go.'],['DRONES','Stop on a drone and it stares at you. You miss a turn.'],['HOW HARD?','Easy: you draw two cards and keep one. Hard: one card each. Very Very Hard: HE draws two.']]},
  {id:'four',n:'Four in a Row',pts:5,how:[['GOAL','Be the first to get four of your shells in a line: across, up and down, or diagonal.'],['YOUR TURN','Tap a column. Your blue shell drops to the lowest empty spot in it. Then the dweller drops a red one.'],['WATCH OUT','If he has three in a line with a free spot at the end, block it right away!'],['TIE','If the rack fills up and nobody has four, it\u2019s a tie.']]},
  {id:'dice',n:'Greedy Dice',pts:5,how:[['GOAL','Be the first to save up 40 points.'],['YOUR TURN','Tap ROLL as many times as you like. Every roll from 2 to 6 is added to your pile for this turn.'],['WATCH OUT','Roll a 1 and you lose the whole pile, and your turn is over.'],['KEEPING','Tap KEEP to save your pile and end your turn. Saved points are safe forever. So: one more roll, or not?']]},
  {id:'mancala',n:'Mancala',pts:5,how:[['GOAL','Finish with more pebbles in your big bowl. Yours is on the RIGHT.'],['YOUR TURN','Tap one of your six cups (the bottom row). You scoop up all its pebbles and drop them one at a time in the next cups, going around like this: right along the bottom, into your bowl, then left along the top.'],['GO AGAIN','If your last pebble lands in your bowl, you get another turn.'],['STEAL','If it lands in an EMPTY cup of yours, you win it AND the pebbles straight across.'],['THE END','When one row is empty, the other player keeps what\u2019s left in theirs.']]},
@@ -25493,7 +25509,7 @@ const open=i=>{if(i<=0)return true;if(i>=LIST.length)return false;const d=rec(),
 const DN=['EASY','HARD','VERY VERY HARD'],di=()=>{const d=rec();return d.di==null?0:d.di;},pk=(...a)=>a[di()],slip=(...a)=>Math.random()<a[di()];
 const md=()=>{const d=rec();if(!d.md){d.md={};for(const g of LIST)d.md[g.id]=[d.won[g.id]?1:0,0,0];}for(const g of LIST)d.md[g.id]=d.md[g.id]||[0,0,0];return d.md;};      // a win from before there were medals counts as a bronze on Easy
 // how good was that? [gold, silver, what the number is]. Bigger is better, except where it says fewer.
-const MED={stones:[3,5,'drones left',1],checkers:[7,4,'shells left'],four:[9,14,'shells used',1],dice:[20,10,'points ahead'],mancala:[12,5,'pebbles ahead'],dots:[11,9,'boxes'],reversi:[26,21,'shells'],snake:[10,13,'turns',1],herd:[19,24,'turns',1]};
+const MED={stones:[3,5,'drones left',1],way:[60,30,'squares ahead'],checkers:[7,4,'shells left'],four:[9,14,'shells used',1],dice:[20,10,'points ahead'],mancala:[12,5,'pebbles ahead'],dots:[11,9,'boxes'],reversi:[26,21,'shells'],snake:[10,13,'turns',1],herd:[19,24,'turns',1]};
 const medal=(id,v)=>{const m=MED[id],b=(x,y)=>m[3]?x<=y:x>=y;return b(v,m[0])?3:b(v,m[1])?2:1;};
 const mline=id=>{const m=MED[id];return 'GOLD: win with '+m[0]+(m[3]?' '+m[2]+' or fewer':m[2].includes('ahead')?' or more '+m[2]:m[2]==='shells left'?' or more shells left':' or more '+m[2]);};
 function give(id,key,v){const m=medal(key,v),M2=md();M2[id][di()]=Math.max(M2[id][di()],m);if(LIST.every(g=>Math.max(...M2[g.id])===3))awardOnce('dw_gold',5,'egg');return {m,t:v+' '+MED[key][2]};}
@@ -25523,7 +25539,7 @@ const reach=(x,y,fn)=>{s.arm={x,y,t:0,fn,hit:false};};
 const busy=()=>s.q.length>0||!!s.arm;
 const yours=()=>s.turn==='you'&&!s.over&&!busy();
 const turn=(w,st)=>{s.turn=w;s.status=st||(w==='you'?s.G.ask:'The dweller is thinking...');if(w==='him')wait(.7,()=>s.G.ai());};
-const WIN={stones:"\u201CWe did it,\u201D he says. \u201CWE. I have not used that word in a very long time.\u201D",four:"\u201CFour. In a row. I was watching the other row.\u201D He looks delighted.",dice:"\u201CGreedy,\u201D he says, fondly. \u201CThe good kind.\u201D",mancala:"He counts your pebbles. Then he counts them again. \u201CHm. Yes. Well done.\u201D",dots:"\u201CSo many boxes,\u201D he says. \u201CWhat will you keep in them?\u201D",reversi:"\u201CI had that corner,\u201D he says. \u201CFor nearly a whole minute.\u201D",snake:"\u201CIn six hundred years,\u201D he says, \u201Cnobody has tried THAT.\u201D"};
+const WIN={way:"\u201CYou took the short way round,\u201D he says. \u201CI did not know there was one.\u201D",stones:"\u201CWe did it,\u201D he says. \u201CWE. I have not used that word in a very long time.\u201D",four:"\u201CFour. In a row. I was watching the other row.\u201D He looks delighted.",dice:"\u201CGreedy,\u201D he says, fondly. \u201CThe good kind.\u201D",mancala:"He counts your pebbles. Then he counts them again. \u201CHm. Yes. Well done.\u201D",dots:"\u201CSo many boxes,\u201D he says. \u201CWhat will you keep in them?\u201D",reversi:"\u201CI had that corner,\u201D he says. \u201CFor nearly a whole minute.\u201D",snake:"\u201CIn six hundred years,\u201D he says, \u201Cnobody has tried THAT.\u201D"};
 const LOSE2=["\u201CThe robot wins. It doesn\u2019t even look happy about it.\u201D","\u201CWe lost together. That is still the better way to lose.\u201D","\u201CSo many drones. Next time we save a berry.\u201D"];
 const LOSE=["\u201CYou play like someone who has opinions about dessert.\u201D","\u201CVery close. In the way that a moon is close to another moon.\u201D","\u201CAgain? I have time. I have mostly time.\u201D","\u201CThat was a move. It definitely was a move.\u201D"];
 function over(r){
@@ -25633,7 +25649,98 @@ const stones=(()=>{const CS=['y','b','r','g'],NM={y:'WINDRUSH',b:'PRINCESS',g:'C
       // buttons
       if(yours()){if(P==='draw')btn('draw','DRAW A CARD',72,178,80,'go');else if(P==='act'){let x=6;for(const [w,l,W] of [['s','PLACE STONE',55],['z','ZAP A DRONE',55],['g','USE ROSE',44]])if(opt(w).length){btn('a_'+w,l,x,178,W,'go');x+=W+3;}btn('a_e','END TURN',x,178,44);}else if(P.startsWith('pick'))btn('a_b','GO BACK',6,178,48);}
     },
-    val:()=>CS.reduce((a,c)=>a+st.dr[c],0),_sim:()=>({fresh,pull,order,acts,doA,won,choose,worst,LV,get st(){return st;},set st(v){st=v;}}),_card:card,_drn:drn,_gem:gem};})();
+    val:()=>CS.reduce((a,c)=>a+st.dr[c],0),_sim:()=>({fresh,pull,order,acts,doA,won,choose,worst,LV,get st(){return st;},set st(v){st=v;}}),_card:card,_drn:drn,_gem:gem,_art:art,_im:im};})();
+// ═══ THE LONG WAY ROUND ═══   follow the colors from the crash site to the Ancient Door. A draw-a-card race.
+// Cards: y b r g p o = go to the next square of that color. y2 = the one after it. L0-L5 = go straight to that place, forward or BACK.
+const way=(()=>{
+  const CS=['y','b','r','g','p','o'],COL={y:'#FFD24A',b:'#4AA8FF',r:'#E8504A',g:'#4FD06A',p:'#B27CF2',o:'#F5923A'},DK={y:'#8a6a14',b:'#1a4a80',r:'#7a2822',g:'#1a5a30',p:'#4c2a80',o:'#8a4a12'},CN={y:'yellow',b:'blue',r:'red',g:'green',p:'purple',o:'orange'};
+  const PL=[{k:'z',n:'BERRIES',f:'the berry bushes'},{k:'b',n:'BEACH',f:'Blurbian Beach'},{k:'g',n:'VILLAGE',f:'the treetop village'},{k:'a',n:'ANTONIO',f:'the Water Gardens'},{k:'r',n:'GOLEM',f:'the Riddle Stone'},{k:'y',n:'PLATEAUS',f:'the plateaus'}];
+  const FW=['The berry bushes! You fill your pockets.','The beach! The princess has a plan. It has drawings.','The treetop village! There is always something in the pot.','Antonio! Rose has fixed her hair. She does not have hair.','The Riddle Stone! It asks you something. You walk faster.','The plateaus! Windrush says you walk very well, for someone with no wings.'],
+    BK=['All the way back to the berries. They did not miss you.','Back to the beach. The princess waves as if you planned this.','Back to the village. Your soup is still warm.','Back to Antonio. Rose says it was the wind.','Back to the Riddle Stone. It has thought of another one.','Back to the plateaus. Windrush pretends not to have noticed.'];
+  // ── the path: five rows, wandering up the board ──
+  const P0=[[27,166],[50,161],[78,165],[108,160],[138,166],[168,161],[194,163],[207,150],[196,138],[170,136],[142,141],[112,135],[82,141],[52,136],[27,137],[13,124],[25,111],[52,113],[82,107],[112,113],[142,108],[172,113],[196,110],[208,97],[195,85],[168,87],[140,81],[110,87],[80,81],[52,86],[26,83],[13,70],[25,57],[52,59],[82,54],[112,60],[140,55],[164,58]];
+  const TL=(()=>{const c=[],q=(a,b,d,e,u)=>.5*(2*b+(d-a)*u+(2*a-5*b+4*d-e)*u*u+(3*b-a-3*d+e)*u*u*u);for(let i=0;i<P0.length-1;i++){const a=P0[Math.max(0,i-1)],b=P0[i],d=P0[i+1],e=P0[Math.min(P0.length-1,i+2)];for(let k=0;k<24;k++)c.push([q(a[0],b[0],d[0],e[0],k/24),q(a[1],b[1],d[1],e[1],k/24)]);}c.push(P0[P0.length-1]);
+    let L=0;const S=[0];for(let i=1;i<c.length;i++)S.push(L+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]));const n=Math.round(L/9.6),o=[];for(let i=0;i<=n;i++){const w=L*i/n;let j=1;while(j<S.length-1&&S[j]<w)j++;const u=(w-S[j-1])/(S[j]-S[j-1]||1),A=c[j-1],Z=c[j];o.push({x:A[0]+(Z[0]-A[0])*u,y:A[1]+(Z[1]-A[1])*u,a:Math.atan2(Z[1]-A[1],Z[0]-A[0])});}return o;})();
+  const N=TL.length,END=N,DOOR=[190,56],HOME=[13,172],near=(x,row)=>{let b=0,d=1e9;TL.forEach((q,i)=>{const r=[165,138,110,84,57][row],v=Math.hypot(q.x-x,(q.y-r)*3);if(v<d){d=v;b=i;}});return b;};
+  const LX=[[118,0],[96,1],[62,2],[186,3],[40,3],[92,4]];LX.forEach(([x,r],i)=>TL[near(x,r)].l=i);
+  {let k=0;for(const q of TL)if(q.l==null)q.c=CS[k++%6];}
+  const PLACE=PL.map((_,i)=>TL.findIndex(q=>q.l===i)),free=i=>{while(TL[i].l!=null||TL[i].to!=null||TL[i].dr||TL[i].in)i++;return i;};
+  {const a=free(near(176,0)),b=free(near(172,1));TL[a].to=b;TL[a].how='vine';TL[b].in=1;const c=free(near(146,2)),d=free(near(142,3));TL[c].to=d;TL[c].how='twl';TL[d].in=1;for(const [x,r] of [[60,1],[108,2],[36,4]])TL[free(near(x,r))].dr=1;}
+  const at=i=>i<0?HOME:i>=END?DOOR:[TL[i].x,TL[i].y];
+  // ── rules ──
+  const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const deck=()=>shuf([...CS.flatMap(c=>[c,c,c,c,c,c,c+2,c+2,c+2]),...PL.map((_,i)=>'L'+i)]);
+  const fresh=()=>({deck:deck(),disc:[],pos:[-1,-1],miss:[0,0]}),pull=q=>{if(!q.deck.length){q.deck=shuf(q.disc);q.disc=[];}return q.deck.pop();};
+  const dest=(q,p,k)=>{if(k[0]==='L')return PLACE[+k[1]];let n=k[1]==='2'?2:1;for(let i=q.pos[p]+1;i<N;i++)if(TL[i].c===k[0]&&!--n)return i;return END;};
+  const land=i=>i<END&&TL[i].to!=null?TL[i].to:i,worth=(q,p,k)=>{const d=dest(q,p,k);return d>=END?999:land(d)-(TL[d].dr?6:0);};
+  const LV=[{you:2,him:1},{you:1,him:1},{you:1,him:2}];                    // how many cards each of you draws, keeping one
+  const play=(q,p,k)=>{const d=dest(q,p,k);q.disc.push(k);q.pos[p]=land(d);if(d<END&&TL[d].dr)q.miss[p]=1;};
+  // ── pictures ──
+  const shp=(c,x,y,r)=>{ct.beginPath();if(c==='y'){ct.moveTo(x,y-r);ct.lineTo(x+r*1.05,y+r*.8);ct.lineTo(x-r*1.05,y+r*.8);}else if(c==='b'){ct.moveTo(x,y-r*1.15);ct.lineTo(x+r,y);ct.lineTo(x,y+r*1.15);ct.lineTo(x-r,y);}else if(c==='g')ct.arc(x,y,r*.95,0,7);else if(c==='r')ct.rect(x-r*.85,y-r*.85,r*1.7,r*1.7);else if(c==='p')for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,w=i%2?r*.48:r*1.15;ct.lineTo(x+Math.cos(a)*w,y+Math.sin(a)*w);}else for(const [a,b] of [[-.36,-1],[.36,-1],[.36,-.36],[1,-.36],[1,.36],[.36,.36],[.36,1],[-.36,1],[-.36,.36],[-1,.36],[-1,-.36],[-.36,-.36]])ct.lineTo(x+a*r,y+b*r);ct.closePath();};
+  const mark=(c,x,y,r)=>{shp(c,x,y,r);ct.fillStyle='rgba(255,255,255,.92)';ct.fill();ct.strokeStyle=DK[c];ct.lineWidth=r*.22;ct.stroke();};
+  const who=(k,x,y,z,t)=>{if(k==='a'){ct.save();ct.translate(x-1.5*z,y-3*z);ct.scale(2*z,2*z);a31Antonio(0,0,0);ct.restore();}else GAMES.stones._art(k,x,y,z,t);};
+  function tile(q,i,t){ct.save();ct.translate(q.x,q.y);ct.rotate(q.a);const w=9.1,h=9.4;a33f('rgba(10,14,20,.55)',-w/2-.7,-h/2-.7,w+1.4,h+1.9);if(q.l!=null){a33f('#ff9ad0',-w/2,-h/2,w,h);a33f('#ffd6ec',-w/2,-h/2,w,1.4);}else{a33f(COL[q.c],-w/2,-h/2,w,h);a33f('rgba(255,255,255,.35)',-w/2,-h/2,w,1.3);a33f('rgba(0,0,0,.16)',-w/2,h/2-1.3,w,1.3);}ct.restore();
+    if(q.l!=null){ct.fillStyle='#b03a80';ct.beginPath();for(let a=0;a<10;a++){const g=-Math.PI/2+a*Math.PI/5,r=a%2?1.5:3.3;ct.lineTo(q.x+Math.cos(g)*r,q.y+Math.sin(g)*r);}ct.fill();}else if(!q.dr)mark(q.c,q.x,q.y+.2,2);}
+  function card(k,x,y,z,t,on){const w=24*z,h=29*z,m=x+w/2;ct.save();a33f('rgba(0,0,0,.45)',x+1*z,y+1.4*z,w,h);a33f(on||'#f4ecd6',x,y,w,h);const X=x+1.3*z,Y=y+1.3*z,W=w-2.6*z,H=h-2.6*z;ct.beginPath();ct.rect(X,Y,W,H);ct.clip();
+    if(k==='?'){a33f('#24344e',X,Y,W,H);for(let i=0;i<6;i++){const a=i*1.047;shp(CS[i],m+Math.cos(a)*6.4*z,y+h/2+Math.sin(a)*7.6*z,2.3*z);ct.fillStyle=COL[CS[i]];ct.fill();}}
+    else if(k[0]==='L'){const L=PL[+k[1]],g=ct.createLinearGradient(0,Y,0,Y+H);g.addColorStop(0,'#ffb0d8');g.addColorStop(1,'#8a3a68');ct.fillStyle=g;ct.fillRect(X,Y,W,H);who(L.k,m,y+21.6*z,z*.94,t);a33f('rgba(12,14,24,.85)',X,y+22.6*z,W,5.4*z);T(L.n,m,y+26.6*z,'#ffffff',4*z,'center');}
+    else{const c=k[0];a33f(DK[c],X,Y,W,H);const sq=(a,b,s)=>{a33f(COL[c],a-s/2,b-s/2,s,s);a33f('rgba(255,255,255,.35)',a-s/2,b-s/2,s,s*.13);mark(c,a,b+.3*z,s*.24);};if(k[1])for(const b of [7.9,18.2])sq(m,y+b*z,9.6*z);else sq(m,y+13*z,15*z);T(k[1]?'TWO '+CN[c].toUpperCase():CN[c].toUpperCase(),m,y+27*z,'#ffffff',(k[1]?3.5:4)*z,'center');}ct.restore();}
+  const pawn=(p,x,y,t,hop)=>{a33ell('rgba(0,0,0,.4)',x,y+1.6,4.4,1.5);y-=hop||0;if(p){const i=GAMES.stones._im('ps'),q=ct.imageSmoothingEnabled;if(i.width){ct.imageSmoothingEnabled=false;ct.drawImage(i,x-7.5,y-15.6,15,18);ct.imageSmoothingEnabled=q;}return;}
+    a33ell(A33P.dwDk,x+2.4,y-5,4.6,5);a33ell('#c8a070',x+3,y-5.4,3.4,3.8);a33ell('#8a6440',x+3.4,y-5.4,1.6,1.9);a33ell(A33P.dwDk,x-.6,y-3,4,4.6);a33ell(A33P.dw,x-.6,y-3.4,3.4,4);a33ell(A33P.dwDk,x-1.2,y-9.4,4.6,3.8);a33ell(A33P.dw,x-1.2,y-9.8,4,3.3);for(const e of [-3,.6]){a33ell('#e8f4e0',x+e,y-10.2,1.3,1.4);a33f('#141a14',x+e-.5,y-10.4,.9,1.1);}};
+  function scene(t){const q=(c,a,b,w,h)=>a33f(c,a,b,w,h),P=pf;ct.save();ct.beginPath();ct.rect(4,24,216,151);ct.clip();
+    // sky and the far plateaus, then each country in turn, coming down the board
+    q('#3a2a5e',4,24,216,24);q('#7a4a8a',4,32,216,16);q('#d8829a',4,40,216,10);for(let i=0;i<16;i++)q('#fff6d8',8+i*13.7%210,26+i*7%11,.8,.8);a33ell('#b6e6b0',34,33,5.4,5.4);ct.strokeStyle='#a87ae0';ct.lineWidth=.9;ct.beginPath();ct.ellipse(34,33,9.4,2,-.3,0,7);ct.stroke();
+    P('#6a8a52',[[4,72],[4,46],[18,44],[22,50],[60,50],[64,42],[84,42],[88,50],[118,50],[122,45],[134,45],[138,52],[220,52],[220,72]]);q('#92cc5e',64,41.4,20,2);q('#92cc5e',4,44.8,14,2);q('#92cc5e',122,44.4,12,2);q('#7ab450',4,50,216,20);for(let i=0;i<40;i++)q('#a4dc6a',6+i*5.4,51+i*7%15,1,2);
+    P('#6c5a80',[[158,70],[172,38],[184,28],[196,28],[210,40],[220,56],[220,70]]);P('#8a78a4',[[184,28],[196,28],[190,42]]);P('#f0ecff',[[180,31],[184,27.6],[196,27.6],[201,32],[194,33],[190,31],[186,34]]);
+    P('#8a6a54',[[4,98],[4,68],[30,71],[60,66],[100,70],[118,68],[124,98]]);for(let i=0;i<9;i++)q('#6e5444',8+i*12.6,73+i*11%20,7,1.2);q('#a8886c',4,69,116,1.2);
+    P('#12424e',[[112,98],[118,68],[150,70],[190,66],[220,70],[220,98]]);for(let i=0;i<12;i++)q('#3a9aa8',122+(i*17+t*2)%94,74+i*9%20,5,.7);for(let i=0;i<6;i++){const x=126+i*17;P('#2a5a62',[[x,69],[x+3,69],[x+1.5,75+i%3*2]]);}
+    q('#245a3e',4,96,216,29);for(let i=0;i<9;i++){const x=12+i*25;q('#5a3c26',x,97,3.4,26);q('#74502f',x,97,1,26);a33ell(i%2?'#3a8a4a':'#2f7a42',x+2,98,11,4.6);}q('#1c4a32',4,120,216,2);q('#e8cc88',4,122,216,4);
+    P('#e8cc88',[[4,150],[4,122],[40,124],[90,121],[150,125],[220,121],[220,150]]);P('#2a88b8',[[4,150],[4,121],[14,123],[22,134],[18,150]]);for(let i=0;i<4;i++)q('#a4e0f4',5+(i*5+t)%11,126+i*5,4,.8);for(let i=0;i<24;i++)q('#c8a860',24+i*8.2,125+i*7%22,2,.8);P('#8a6236',[[132,129],[138,120],[144,129]]);q('#5a3e20',136.6,125.4,2.6,3.6);
+    q('#8a6a48',4,147,110,29);P('#2f6e3e',[[100,176],[106,147],[150,150],[220,146],[220,176]]);for(let i=0;i<18;i++)q('#6e5236',6+i*5.8,151+i*7%22,3,1);for(let i=0;i<20;i++)a33ell(i%3?'#3f8a4c':'#58a85a',112+i*5.6,150+i*9%25,3,1.5);
+    // the escape pod, still smoking
+    a33ell('#5a4632',13,163,10,2.6);a33ell('#b8c0ca',12,154,7,6);a33ell('#e0e6ec',10,152,3.4,2.6);a33ell('#24344e',14,154.4,2.8,2.6);q('#e04a3a',6,158,12,1.4);for(let i=0;i<3;i++){const u=(t*.3+i/3)%1;a33ell('#8a8a94',16+u*6,148-u*13,1.4+u*2.4,1.2+u*2,.6*(1-u));}
+    // shortcuts, under the road
+    for(const s0 of TL)if(s0.to!=null){const e=TL[s0.to];if(s0.how==='vine'){ct.strokeStyle='#174a24';ct.lineWidth=3.2;for(const w of [0,1]){ct.beginPath();for(let k=0;k<=12;k++){const u=k/12;ct.lineTo(s0.x+(e.x-s0.x)*u+Math.sin(u*9+t)*2.2,s0.y+(e.y-s0.y)*u);}ct.stroke();ct.strokeStyle='#6ad05a';ct.lineWidth=1.5;}for(let k=1;k<6;k++)a33ell('#8aea6a',s0.x+(e.x-s0.x)*k/6+(k%2?3:-3),s0.y+(e.y-s0.y)*k/6,2.2,1.1);}
+      else{ct.save();ct.setLineDash([2.4,2.4]);ct.lineDashOffset=-t*6;ct.strokeStyle='#ffffff';ct.lineWidth=1.6;ct.beginPath();ct.moveTo(s0.x,s0.y);ct.quadraticCurveTo(s0.x+14,(s0.y+e.y)/2,e.x,e.y);ct.stroke();ct.restore();}}
+    TL.forEach((q2,i)=>tile(q2,i,t));
+    // the Ancient Door at the end of it all
+    const [dx,dy]=DOOR;P('#38324a',[[dx-11,dy+8],[dx-11,dy-10],[dx-5,dy-17],[dx+5,dy-17],[dx+11,dy-10],[dx+11,dy+8]]);P('#6a6480',[[dx-9,dy+8],[dx-9,dy-9],[dx-4,dy-15],[dx+4,dy-15],[dx+9,dy-9],[dx+9,dy+8]]);a33ell('#fff0a0',dx,dy-3,10+Math.sin(t*2),13,.25);q('#221e30',dx-.6,dy-14,1.2,22);[['y',0,-10],['b',4.4,-4.6],['g',0,.8],['r',-4.4,-4.6]].forEach(([c,a,b])=>{shp(c,dx+a,dy+b,2.4);ct.fillStyle=COL[c];ct.fill();});
+    // who lives where, and who is in the way
+    TL.forEach((e,i)=>{if(e.dr)GAMES.stones._drn(e.x,e.y-.4,.86,t,i);if(e.l!=null)who(PL[e.l].k,e.x+(e.l===0?1:0),e.y-4.6,e.l===0?.62:.7,t);if(e.how==='twl')twlB(e.x+9,e.y-8,t);});ct.restore();ct.strokeStyle='#8a7a5a';ct.lineWidth=1;ct.strokeRect(4,24,216,151);}
+  function twlB(x,y,t){ct.save();ct.translate(x,y+Math.sin(t*3));ct.scale(.8,.8);const w=Math.sin(t*9)*3;pf('#c8683a',[[0,0],[-7,-4-w],[-3,2]]);pf('#f0b060',[[1,0],[6,-6-w],[5,2]]);a33ell('#5a7a90',1,1,4.4,2);a33ell('#5a7a90',6,-1.4,2,1.6);a33f('#f0b060',7.6,-1.6,2.8,.9);a33f('#101018',6,-2,.8,.8);ct.restore();}
+  // ── turns ──
+  let st;const HIS=['He draws ','He draws '],nm=k=>k[0]==='L'?PL[+k[1]].f:(k[1]?'two '+CN[k[0]]+'s':'a'+(k[0]==='o'?'n ':' ')+CN[k[0]]);
+  const next=p=>{const o=1-p;if(st.miss[o]&&o){st.miss[1]=0;s.turn='you';s.ph='';s.status='The drone is still staring at you. You miss a turn.';wait(1.7,()=>next(1));return;}s.ph=o?'draw':'';s.sh=null;turn(o?'you':'him',o?'Your turn. Tap the cards to draw.':'His turn. He reaches for the cards...');};
+  const go=(p,from,to,fn,fly)=>{const n=Math.abs(to-from),d=fly?.9:Math.min(.17,1.9/n);s.mvw={p,from,to,t:0,d,n,fly};wait((fly?.9:d*n)+.12,()=>{s.mvw=null;st.pos[p]=to;fn();});};
+  const use=(p,k)=>{const f=st.pos[p],d=dest(st,p,k),me=p?'You':'He',L=k[0]==='L'?+k[1]:-1;st.disc.push(k);s.ph='';s.sh={ks:[k],p,used:1};
+    s.status=L>=0?(d>=f?(p?FW[L]:'He goes ahead to '+PL[L].f+'.'):(p?BK[L]:'Back to '+PL[L].f+'! He sighs like a cave.')):d>=END?(p?'The Ancient Door! Run!':'He is walking to the Ancient Door...'):me+(p?' go':' goes')+' to the '+(k[1]?'second ':'next ')+CN[k[0]]+' square.';if(L>=0&&d<f)S.err();
+    wait(L>=0?.5:.2,()=>go(p,f,d,()=>{if(d>=END){S.pick();wait(.9,()=>over(p?'win':'lose'));return;}const q=TL[d];
+      if(q.to!=null){S.pick();s.status=q.how==='vine'?(p?'A vine! Up you climb.':'He finds the vine. He climbs like a rumor.'):(p?'Tootlewing! She toots, and up you go.':'Tootlewing gives him a ride. He waves on the way past.');wait(.6,()=>go(p,d,q.to,()=>wait(.5,()=>next(p)),1));return;}
+      if(q.dr){st.miss[p]=1;S.err();s.status=p?'A drone! It wants to look at you for a whole turn.':'A drone stares at him. He stares back. He misses a turn.';wait(1.6,()=>next(p));return;}
+      wait(L>=0?1.7:.55,()=>next(p));},L>=0));};
+  const reveal=p=>{const n=p?LV[di()].you:LV[di()].him,ks=[];for(let i=0;i<n;i++)ks.push(pull(st));s.sh={ks,p,t:0};s.ph='';S.paper();
+    if(n===1){s.status=(p?'You draw ':'He draws ')+nm(ks[0])+'!';wait(.8,()=>use(p,ks[0]));return;}
+    if(p){s.ph='pick';s.status='Keep one! Tap the card you want. The rings show where each one goes.';return;}
+    s.status='He draws two, and thinks about it...';wait(1.5,()=>{const i=worth(st,0,ks[0])>=worth(st,0,ks[1])?0:1;st.disc.push(ks[1-i]);use(0,ks[i]);});};
+  const CX=(i,n)=>n===1?251:225+i*45,CY=113,CZ=1.42,cHit=(x,y,n)=>{for(let i=0;i<n;i++)if(inB([CX(i,n),CY,24*CZ,29*CZ],x,y))return i;return -1;};
+  const keep=i=>{const ks=s.sh.ks;S.tick();st.disc.push(ks[1-i]);use(1,ks[i]);};
+  return {ask:'Your turn. Tap the cards to draw.',start(){st=fresh();s.mvw=s.sh=null;s.ph='draw';turn('you','Youngest goes first. You win that one every time. Tap the cards!');},
+    ai(){if(st.miss[0]){st.miss[0]=0;s.status='The drone is still staring at him. He misses a turn.';wait(1.6,()=>next(0));return;}reach(268,134,()=>reveal(0));},
+    tick(dt){if(s.mvw){const m=s.mvw,a=Math.floor(m.t/m.d);m.t+=dt;if(!m.fly&&Math.floor(m.t/m.d)!==a&&a<m.n)S.tick();}if(s.sh&&s.sh.t!=null)s.sh.t+=dt;},
+    click(x,y){if(!yours())return;if(s.ph==='draw'){if(inB(B.draw,x,y)||cHit(x,y,1)>=0)reveal(1);return;}
+      if(s.ph==='pick'){let i=cHit(x,y,2);if(i<0)s.sh.ks.forEach((k,j)=>{const [a,b]=at(dest(st,1,k));if(Math.hypot(a-x,b-y)<8)i=j;});if(i>=0)keep(i);}},
+    draw(t){scene(t);
+      if(s.ph==='pick'&&yours())s.sh.ks.forEach((k,i)=>{const d=dest(st,1,k),[x,y]=at(d),hv=!TOUCH&&cHit(M[0],M[1],2)===i;ring(x,y,7+Math.sin(t*6)*.8+(hv?2:0),'#101018',3.2);ring(x,y,7+Math.sin(t*6)*.8+(hv?2:0),hv?'#ffe07a':'#ffffff',1.7);});
+      // the two of you
+      const m=s.mvw,D=[];for(const p of [0,1]){let [x,y]=at(st.pos[p]),h=0;if(m&&m.p===p){if(m.fly){const u=ckEase(Math.min(1,m.t/m.d)),a=at(m.from),b=at(m.to);x=a[0]+(b[0]-a[0])*u;y=a[1]+(b[1]-a[1])*u;h=Math.sin(u*Math.PI)*16;}else{const g=Math.sign(m.to-m.from),i=Math.min(m.n,m.t/m.d),k=Math.min(m.n-1,Math.floor(i)),u=Math.min(1,i-k),a=at(m.from+k*g),b=at(m.from+(k+1)*g);x=a[0]+(b[0]-a[0])*u;y=a[1]+(b[1]-a[1])*u;h=Math.sin(u*Math.PI)*4;}}
+        else if(st.pos[0]===st.pos[1]||Math.abs(at(st.pos[0])[0]-at(st.pos[1])[0])<7&&Math.abs(at(st.pos[0])[1]-at(st.pos[1])[1])<7)x+=p?-3.6:3.6;D.push([y,p,x,h]);}
+      D.sort((a,b)=>a[0]-b[0]).forEach(([y,p,x,h])=>{pawn(p,x,y,t,h);if(st.miss[p])T('!',x-1.6,y-17,'#ff5a4a',8);});
+      // the cards
+      if(!s.over){const sh=s.sh;if(sh){const n=sh.ks.length;sh.ks.forEach((k,i)=>{const hv=s.ph==='pick'&&!TOUCH&&cHit(M[0],M[1],2)===i;card(sh.t!=null&&sh.t<.14?'?':k,CX(i,n),CY-(hv?2:0),CZ,t,s.ph==='pick'&&yours()?(Math.sin(t*6)>0?'#ffe07a':'#ffffff'):null);});}
+        else{const c=yours()&&s.ph==='draw';for(let i=2;i>=0;i--)card('?',CX(0,1)+i*1.6,CY-i*1.1,CZ,t,c&&!i?(Math.sin(t*6)>0?'#ffe07a':'#fff'):null);}}
+      if(yours()&&s.ph==='draw')btn('draw',LV[di()].you>1?'DRAW TWO CARDS':'DRAW A CARD',72,178,80,'go');
+      if(!s.over)T(LV[di()].you>1?'You draw two and keep one.':LV[di()].him>1?'He draws two and keeps one.':'One card each.',yours()&&s.ph==='draw'?158:8,188,'#8aa4c0',5);},
+    val:()=>END-Math.max(0,st.pos[0]),_card:card,_who:who,_sim:()=>({fresh,pull,worth,play,LV,TL,END,PLACE,get st(){return st;},set st(v){st=v;}})};})();
 // ═══ FOUR IN A ROW ═══
 const four=(()=>{const X=36,Y=46,C=20,W=7,H=6;let b;
   const at=(r,c)=>b[r*W+c],free=(q,c)=>{for(let r=H-1;r>=0;r--)if(!q[r*W+c])return r;return -1;};
@@ -25766,9 +25873,10 @@ const snake=(()=>{const X=46,Y=36,C=16.5;let sn,hs;
       hs.forEach((p,i)=>{const [x,y]=at(p,'herd',i);if(yours()&&!me())ring(x,y,7.4,s.sel===i?'#ffe07a':'rgba(159,204,255,.55)',s.sel===i?1.8:1);horseAt(x,y,1.05,t,i);});const [x,y]=at(sn,'snake');if(yours()&&me())ring(x,y,7.6,'#9fccff',1.2);snakeAt(x,y,1,t);
       T(me()?'GET TO THIS ROW':'KEEP THE SNAKE OFF THE BOTTOM ROW',X+C*4,31.5,'#ffe89a',6.4,'center');},
     val:()=>s.turns||0,_sim:()=>({bestS,bestH,sm,hm,sn,hs,xy})};})();
-const GAMES={stones,four,dice,mancala,dots,reversi,snake};
+const GAMES={stones,way,four,dice,mancala,dots,reversi,snake};
 // ── little pictures for the how-to-play pages ──
 const PIC={
+ way(x,y,t){const C=GAMES.way._card;C('b',x+5,y+3,1.1,t);C('g2',x+36,y+3,1.1,t);C('L1',x+64,y+3,1.1,t);T('next',x+18,y+43,'#8fffb0',5.4,'center');T('second',x+49,y+43,'#8fffb0',5.4,'center');T('go there',x+78,y+43,'#8fffb0',5.4,'center');const K=['#FFD24A','#4AA8FF','#E8504A','#4FD06A','#B27CF2','#F5923A','#FFD24A'];K.forEach((c,i)=>{a33f('#0a0e14',x+3+i*12.6,y+61,12,12);a33f(c,x+3.7+i*12.6,y+61.7,10.6,10.6);});const u=(t*.6)%2.2,k=Math.min(4,u*2.8),j=Math.abs(Math.sin(k*Math.PI))*5,im=GAMES.stones._im('ps');if(im.width)ct.drawImage(im,x+1+k*12.6,y+50-j,15,18);GAMES.stones._drn(x+14,y+88,1.3,t,0);T('miss a turn',x+26,y+90,'#ff9a8a',5.6);},
  stones(x,y,t){const C=GAMES.stones._card;['y','b','r','g'].forEach((k,i)=>C(k,x+1+i*23,y+1,.88,t));[['s','any color'],['z','zaps'],['h','carries'],['x','watch out!']].forEach(([k,l],i)=>{C(k,x+1+i*23,y+41,.88,t);});T('friends',x+46,y+35,'#8fffb0',6,'center');T('any',x+11,y+75,'#8fffb0',5,'center');T('zaps',x+34,y+75,'#8fffb0',5,'center');T('carries',x+57,y+75,'#8fffb0',5,'center');T('uh-oh',x+80,y+75,'#ff9a8a',5,'center');for(let i=0;i<4;i++)GAMES.stones._drn(x+16+i*20,y+88+(i===3?-Math.abs(Math.sin(t*2))*5:0),1.3,t,i);T('4 in one place: you lose',x+46,y+101,'#ff9a8a',5.6,'center');},
  checkers(x,y,t){for(let r=0;r<4;r++)for(let c=0;c<4;c++)a33f((r+c)%2?'#4f4463':'#c9b98f',x+4+c*20,y+4+r*20,20,20);const u=(t*.5)%1.6,k=Math.min(1,u/.9),j=Math.sin(k*Math.PI)*8;if(k<.6)shell(x+54,y+34,-1,1.15);shell(x+34+k*40,y+54-k*40-j,1,1.15);T('jump!',x+44,y+96,'#8fffb0',7,'center');},
  four(x,y,t){for(let r=0;r<4;r++)for(let c=0;c<4;c++)dot(x+14+c*21,y+14+r*21,8.6,'#1a1626');for(const [r,c,v] of [[3,0,1],[3,1,-1],[2,1,1],[3,2,-1],[2,2,-1],[1,2,1],[3,3,1],[2,3,-1],[1,3,-1]])shell(x+14+c*21,y+14+r*21,v,1.1);if((t%2)>.6){shell(x+77,y+14,1,1.1);for(let i=0;i<4;i++)ring(x+14+i*21,y+77-i*21,8.6,'#ffe07a',1.6);}T('four in a line',x+45,y+98,'#8fffb0',6.6,'center');},
@@ -25782,20 +25890,20 @@ const PIC={
 function menu(t){                                                            // what shall we play?
   B={};a33f('rgba(4,8,14,.88)',0,0,320,200);box(26,18,268,174,'#1b2330','#5a7ba0');T('WHAT SHALL WE PLAY?',160,33,'#ffe89a',9,'center');
   const d=rec(),k=LIST.findIndex((g,i)=>!open(i));T('The dweller wiggles his fingers over a pile of old boards.',36,44,'#cfe6ff',5.6);['EASY','HARD','V V HARD'].forEach((q,i)=>T(q,236+i*17,48.6,'#8aa4c0',3.7,'center'));
-  LIST.forEach((g,i)=>{const y=50.4+i*14.7,o=open(i),h=!TOUCH&&o&&inB([36,y,248,13.4],M[0],M[1]);box(36,y,248,13.4,h?'#33506e':o?'#233246':'#161c26',o?'#5a7ba0':'#2a3442');T(o?g.n:'???',44,y+9.4,o?'#dfe9f4':'#5a6a7c',7.4);
-    if(d.won[g.id])for(let q=0;q<3;q++)twlMedal(236+q*17,y+8,.72,md()[g.id][q]);
-    else T(o?(d.lost[g.id]?'not beaten yet':'NEW'):i===k?(d.lost[LIST[i-1].id]?'win, or keep trying,':(LIST[i-1].id==='stones'?'win at ':'beat him at ')+LIST[i-1].n)+(d.lost[LIST[i-1].id]?' to open':''):'',276,y+9.4,d.won[g.id]?'#ffe07a':o?'#8fffb0':'#6a7a8c',5.9,'right');if(o)B[g.id]=[36,y,248,13.4];});
+  LIST.forEach((g,i)=>{const y=50.4+i*13.2,o=open(i),h=!TOUCH&&o&&inB([36,y,248,12],M[0],M[1]);box(36,y,248,12,h?'#33506e':o?'#233246':'#161c26',o?'#5a7ba0':'#2a3442');T(o?g.n:'???',44,y+8.6,o?'#dfe9f4':'#5a6a7c',7.4);
+    if(d.won[g.id])for(let q=0;q<3;q++)twlMedal(236+q*17,y+7.2,.66,md()[g.id][q]);
+    else T(o?(d.lost[g.id]?'not beaten yet':'NEW'):i===k?(d.lost[LIST[i-1].id]?'win, or keep trying,':(LIST[i-1].id==='stones'?'win at ':'beat him at ')+LIST[i-1].n)+(d.lost[LIST[i-1].id]?' to open':''):'',276,y+8.5,d.won[g.id]?'#ffe07a':o?'#8fffb0':'#6a7a8c',5.9,'right');if(o)B[g.id]=[36,y,248,12];});
   btn('leave','NOT RIGHT NOW',114,171,92);
 }
 function menuClick(x,y){for(const k in B)if(inB(B[k],x,y)){if(k==='leave'){G.a33_confirm=false;S.ui();msg("The dweller nods, unbothered, and settles back to wait. The boards stay out, just in case.");}else{S.paper();G.a33_confirm=false;page(k,false);}return;}}
-function page(id,back){if(!back)G.ck={active:true,dw:true};G.ck.page=id;G.ck.back=back;msg(back?"":id==='stones'?"The dweller painted this one himself. “It came to me in a dream,” he says. “You were in it. You were taller.”":"The dweller waits while you read the rules. He's good at waiting.");}
+function page(id,back){if(!back)G.ck={active:true,dw:true};G.ck.page=id;G.ck.back=back;msg(back?"":id==='way'?"“I made this one after a long walk,” says the dweller. “It was four hundred years ago. My feet are still thinking about it.”":id==='stones'?"The dweller painted this one himself. “It came to me in a dream,” he says. “You were in it. You were taller.”":"The dweller waits while you read the rules. He's good at waiting.");}
 function drawPage(t){
   const id=G.ck.page,g=byId(id);B={};a33f('rgba(4,8,14,.94)',0,0,320,200);box(6,14,308,182,'#141c28','#5a7ba0');T('HOW TO PLAY: '+g.n.toUpperCase(),160,27,'#ffe89a',9,'center');
   const n=g.how.reduce((a,h)=>a+h[1].length,0),z=n>620?5.5:n>430?6:6.4,lh=n>620?6.05:n>430?7.2:7.8;let y=39;for(const [h,x] of g.how){T(h,14,y,'#55FFFF',6.8);y=wrap(x,14,y+lh,196,'#eef4fa',z,lh)+lh+3.4;}
   box(214,36,94,106,'#0e141e','#39506a');PIC[id](215,38,t);
   {const lv=di();if(!G.ck.back){const bt=(i,x,y,w)=>{const on=i===lv;box(x,y,w,12.6,on?['#2f6a34','#8a6a1c','#8a2f24'][i]:'#1b2532',on?['#8fe08a','#ffd860','#ff9a80'][i]:'#3f5670');T(DN[i],x+w/2,y+9,on?'#ffffff':'#8aa4c0',6.4,'center');B['di'+i]=[x,y,w,12.6];};bt(0,214,144,46);bt(1,262,144,46);bt(2,214,159,94);}
    else T(DN[lv],261,154,['#8fe08a','#ffd860','#ff9a80'][lv],7.5,'center');
-   const m2=md()[id][lv];twlMedal(100,185,.8,m2);T(id==='snake'?'GOLD: snake in 10 turns, herd in 19':id==='stones'?'GOLD: 3 or fewer drones left':mline(id),110,187.4,'#ffe89a',5);}
+   const m2=md()[id][lv];twlMedal(100,185,.8,m2);T(id==='snake'?'GOLD: snake in 10 turns, herd in 19':id==='stones'?'GOLD: 3 or fewer drones left':id==='way'?'GOLD: win by 60 squares or more':mline(id),110,187.4,'#ffe89a',5);}
   if(G.ck.back)btn('play','BACK TO THE GAME',214,176,94,'go');
   else if(id==='snake'){btn('snake','SNAKE',214,176,38,'go');btn('herd','LANDHORSES',255,176,53,'go');btn('games','OTHER GAMES',14,176,76);}
   else{btn('play','START PLAYING',214,176,94,'go');btn('games','OTHER GAMES',14,176,76);}
