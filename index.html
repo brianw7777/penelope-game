@@ -250,7 +250,7 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v2.39';
+const VERSION='v2.40';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
   GM.title=title;                                    // what a saved game is called
@@ -1079,7 +1079,7 @@ AU.tick=dt=>{
   if(GM.mode==='arc'){if(NOW){NOW=null;}return;}
   if(AU.box){AU.box=false;AU.stop(.6);setTimeout(()=>{if(GM.mode!=='sound')AU.hear(false);},700);}
   // Penelope's theme up on the highest plateau, the Elder's tune in the clouds with Windrush, neither during the chase itself; the underwater tune for fishing
-  const r=G.room,top=/^area11(_fadein)?$/.test(r),want=G.showIntro||/_to_|^a1fade/.test(r)?undefined:FISHING.isFishing()?'reef':r==='area11esc'?(/^(ascend|sky|end)$/.test(ESC._state().mode)?'elder':null):top?'argo':/^area33(_fadein)?$/.test(r)?'marsh':/^area2(_fadein)?$/.test(r)?'mountain':null;
+  const r=G.room,top=/^area11(_fadein)?$/.test(r),want=G.showIntro||/_to_|^a1fade/.test(r)?undefined:FISHING.isFishing()?'reef':r==='area11esc'?(/^(ascend|sky|end)$/.test(ESC._state().mode)?'elder':null):top?'argo':/^area33(_fadein)?$/.test(r)?(DW.hush()?null:'marsh'):/^area2(_fadein)?$/.test(r)?'mountain':null;
   if(want!==undefined&&want!==NOW){if(NOW&&AU.P&&AU.P.id===NOW)AU.stop(2);NOW=want;ONCE=false;NOWT=want==='reef'?.3:.8;}
   if(NOW&&!ONCE&&!AU.P&&(NOWT-=dt)<=0){const one=NOW==='mountain';ONCE=one;AU.play(NOW,one?{once:1}:{loop:1,gap:top?12:0});}
   if(AU.P&&AU.P.id==='eject'&&!/^(pod|eject|atmo|crash)$/.test(r))AU.stop(.3);        // a replay was closed part-way
@@ -9437,7 +9437,7 @@ const ACC_PTS={
  ship:{hatch_key:2,crates_moved:2,hatch_unlocked:5,pod_launched:5,egg_window:3},
  1:{visit_1:2,visit_11:2,a1_summit:5,a1_ring:1,a1_chirp:1,a1_chirrup_pee:3,a1_chirrup_poop:3,a1_mint:2,a11_view:1,a11_thunder:3,vyr_revive:10,vyr_escape:20,vyr_escape_nohit:5,vyr_bigbat:15,vyr_bigbat_untouched:5,vyr_bullseye:3,vyr_webripper:3,fish_puffling:2,fish_sandsqueak:2,fish_mistfin:2,fish_tumble:2,fish_nymph:2},
  2:{visit_2:2,vyr_yellow:25,stone_placed_tri:2,stone_placed_dia:2,stone_placed_cir:2,stone_placed_sq:2,door_opened:25,part_tail:3,spring_water:3,egg_glow:3,egg_volcano:5},
- 3:{visit_3:2,visit_31:2,visit_32:2,visit_33:2,riddles_solved:20,red_stone:5,checkers_win:15,dw_stones:5,dw_way:5,dw_four:5,dw_dice:5,dw_mancala:5,dw_dots:5,dw_reversi:5,dw_snake:5,dweller_champion:5,dw_gold:5,landhorse_egg:15,landhorse_hatched:15,fish_trout:5,egg_swing:3,egg_motes:3},
+ 3:{visit_3:2,visit_31:2,visit_32:2,visit_33:2,riddles_solved:20,red_stone:5,checkers_win:15,dw_stones:5,dw_way:5,dw_four:5,dw_dice:5,dw_mancala:5,dw_dots:5,dw_reversi:5,dw_snake:5,dw_hum:5,dweller_champion:5,dw_gold:5,landhorse_egg:15,landhorse_hatched:15,fish_trout:5,egg_swing:3,egg_motes:3},
  4:{visit_4:2,part_front:3,robot_cat_cleared:10,berry_spark:3,berry_stink:3,berry_speed:3,lucky_frog:3,fish_flapjack:2,fish_pebblejaw:2,fish_greenbeard:2,fish_cling:2,fish_glasstail:2,egg_monster:3,egg_moon:5},
  5:{visit_5:2,part_head:3,haz3l_reactivated:25,egg_hair:3},
  6:{visit_6:2,visit_61:2,visit_62:2,visit_63:2,part_rear:3,branch_down:8,pibblet_home:10,baby_rescued:15,spider_escape:10,nest_feather:5,vertigo:4,treetop_found:5,treetop_flight:5,egg_butterfly:3,toot_hatched:10,arcade_1:5,arcade_2:5,arcade_3:5,arcade_4:5,arcade_5:5,arcade_6:5,arcade_gold:5},
@@ -25500,7 +25500,8 @@ const LIST=[
  {id:'mancala',n:'Mancala',pts:5,how:[['GOAL','Finish with more pebbles in your big bowl. Yours is on the RIGHT.'],['YOUR TURN','Tap one of your six cups (the bottom row). You scoop up all its pebbles and drop them one at a time in the next cups, going around like this: right along the bottom, into your bowl, then left along the top.'],['GO AGAIN','If your last pebble lands in your bowl, you get another turn.'],['STEAL','If it lands in an EMPTY cup of yours, you win it AND the pebbles straight across.'],['THE END','When one row is empty, the other player keeps what\u2019s left in theirs.']]},
  {id:'dots',n:'Dots and Boxes',pts:5,how:[['GOAL','Claim more boxes than the dweller. There are 15, so 8 wins.'],['YOUR TURN','Tap between two dots to draw a line there.'],['CLAIMING','Draw the fourth side of a box and it\u2019s yours. Then you MUST draw another line. One turn can win you lots of boxes in a row!'],['WATCH OUT','Don\u2019t draw the third side of a box unless you have to. He\u2019ll finish it, and then he goes again.']]},
  {id:'reversi',n:'Reversi',pts:5,how:[['GOAL','Have the most shells of your color when the board is full.'],['YOUR TURN','Tap a green dot to put down a blue shell. You can only go where you trap red shells in a straight line between your new shell and another blue one.'],['FLIPPING','Every red shell you trap turns blue. Lines can go across, up and down, and diagonally, all at once.'],['TIPS','Corners can never be flipped, so grab them. If you can\u2019t trap anything, your turn is skipped.']]},
- {id:'snake',n:'Snake and Landhorses',pts:5,how:[['TWO SIDES','One snake against four tiny landhorses. Pick a side below. Everybody moves one square diagonally, and nobody gets taken.'],['THE SNAKE','moves in any direction. It wins by getting past the herd to the far row.'],['THE LANDHORSES','only move forward, one of them each turn. They win by boxing the snake in so it can\u2019t move at all.'],['TIPS','Snake: look for a gap. Landhorses: stay side by side and don\u2019t leave one.'],['YOUR TURN','Tap a piece of yours, then a lit-up square. The snake goes first.']]}
+ {id:'snake',n:'Snake and Landhorses',pts:5,how:[['TWO SIDES','One snake against four tiny landhorses. Pick a side below. Everybody moves one square diagonally, and nobody gets taken.'],['THE SNAKE','moves in any direction. It wins by getting past the herd to the far row.'],['THE LANDHORSES','only move forward, one of them each turn. They win by boxing the snake in so it can\u2019t move at all.'],['TIPS','Snake: look for a gap. Landhorses: stay side by side and don\u2019t leave one.'],['YOUR TURN','Tap a piece of yours, then a lit-up square. The snake goes first.']]},
+ {id:'hum',n:'The Humming Stones',pts:5,how:[['GOAL','Learn the whole tune, one note at a time.'],['HIS TURN','He plays a few notes on his crystals. Tall ones are low, short ones are high. Watch and listen.'],['YOUR TURN','Tap the same crystals in the same order. Get it right and the tune grows by one note.'],['SLIPS','You have three lamps. Every wrong note puts one out. HEAR IT AGAIN works once each round.'],['AT THE END','The cave plays you the whole tune. Then make up your own, and he tries to copy it.'],['HOW HARD?','Easy: four crystals. Hard: five, longer tunes. Very Very Hard: they stay dark. Use your ears!']]}
 ];
 const byId=id=>LIST.find(g=>g.id===id);
 const rec=()=>{const d=G.dw=G.dw||{won:{},lost:{}};if(G.ck_won)d.won.checkers=1;d.lost.checkers=Math.max(d.lost.checkers||0,G.ck_lossCount||0);return d;};
@@ -25509,10 +25510,10 @@ const open=i=>{if(i<=0)return true;if(i>=LIST.length)return false;const d=rec(),
 const DN=['EASY','HARD','VERY VERY HARD'],di=()=>{const d=rec();return d.di==null?0:d.di;},pk=(...a)=>a[di()],slip=(...a)=>Math.random()<a[di()];
 const md=()=>{const d=rec();if(!d.md){d.md={};for(const g of LIST)d.md[g.id]=[d.won[g.id]?1:0,0,0];}for(const g of LIST)d.md[g.id]=d.md[g.id]||[0,0,0];return d.md;};      // a win from before there were medals counts as a bronze on Easy
 // how good was that? [gold, silver, what the number is]. Bigger is better, except where it says fewer.
-const MED={stones:[3,5,'drones left',1],way:[60,30,'squares ahead'],checkers:[7,4,'shells left'],four:[9,14,'shells used',1],dice:[20,10,'points ahead'],mancala:[12,5,'pebbles ahead'],dots:[11,9,'boxes'],reversi:[26,21,'shells'],snake:[10,13,'turns',1],herd:[19,24,'turns',1]};
+const MED={hum:[0,1,'slips',1],stones:[3,5,'drones left',1],way:[60,30,'squares ahead'],checkers:[7,4,'shells left'],four:[9,14,'shells used',1],dice:[20,10,'points ahead'],mancala:[12,5,'pebbles ahead'],dots:[11,9,'boxes'],reversi:[26,21,'shells'],snake:[10,13,'turns',1],herd:[19,24,'turns',1]};
 const medal=(id,v)=>{const m=MED[id],b=(x,y)=>m[3]?x<=y:x>=y;return b(v,m[0])?3:b(v,m[1])?2:1;};
 const mline=id=>{const m=MED[id];return 'GOLD: win with '+m[0]+(m[3]?' '+m[2]+' or fewer':m[2].includes('ahead')?' or more '+m[2]:m[2]==='shells left'?' or more shells left':' or more '+m[2]);};
-function give(id,key,v){const m=medal(key,v),M2=md();M2[id][di()]=Math.max(M2[id][di()],m);if(LIST.every(g=>Math.max(...M2[g.id])===3))awardOnce('dw_gold',5,'egg');return {m,t:v+' '+MED[key][2]};}
+function give(id,key,v){const m=medal(key,v),M2=md();M2[id][di()]=Math.max(M2[id][di()],m);if(LIST.every(g=>Math.max(...M2[g.id])===3))awardOnce('dw_gold',5,'egg');return {m,t:key==='hum'?(v?v+(v>1?' slips':' slip'):'no slips'):v+' '+MED[key][2]};}
 const result=(o,x,y)=>{twlMedal(x,y,1.5,o.m);T(MDCOL[o.m][3],x+13,y-2,MDCOL[o.m][1],8);T(o.t,x+13,y+6,'#cfe6ff',5.8);};
 let s=null,B={},M=[-9,-9],pick0=null;
 const R=n=>Math.floor(Math.random()*n),any=a=>a[R(a.length)];
@@ -25539,7 +25540,7 @@ const reach=(x,y,fn)=>{s.arm={x,y,t:0,fn,hit:false};};
 const busy=()=>s.q.length>0||!!s.arm;
 const yours=()=>s.turn==='you'&&!s.over&&!busy();
 const turn=(w,st)=>{s.turn=w;s.status=st||(w==='you'?s.G.ask:'The dweller is thinking...');if(w==='him')wait(.7,()=>s.G.ai());};
-const WIN={way:"\u201CYou took the short way round,\u201D he says. \u201CI did not know there was one.\u201D",stones:"\u201CWe did it,\u201D he says. \u201CWE. I have not used that word in a very long time.\u201D",four:"\u201CFour. In a row. I was watching the other row.\u201D He looks delighted.",dice:"\u201CGreedy,\u201D he says, fondly. \u201CThe good kind.\u201D",mancala:"He counts your pebbles. Then he counts them again. \u201CHm. Yes. Well done.\u201D",dots:"\u201CSo many boxes,\u201D he says. \u201CWhat will you keep in them?\u201D",reversi:"\u201CI had that corner,\u201D he says. \u201CFor nearly a whole minute.\u201D",snake:"\u201CIn six hundred years,\u201D he says, \u201Cnobody has tried THAT.\u201D"};
+const WIN={hum:"\u201CYou have very good ears,\u201D he says. \u201CI counted them. Two.\u201D",way:"\u201CYou took the short way round,\u201D he says. \u201CI did not know there was one.\u201D",stones:"\u201CWe did it,\u201D he says. \u201CWE. I have not used that word in a very long time.\u201D",four:"\u201CFour. In a row. I was watching the other row.\u201D He looks delighted.",dice:"\u201CGreedy,\u201D he says, fondly. \u201CThe good kind.\u201D",mancala:"He counts your pebbles. Then he counts them again. \u201CHm. Yes. Well done.\u201D",dots:"\u201CSo many boxes,\u201D he says. \u201CWhat will you keep in them?\u201D",reversi:"\u201CI had that corner,\u201D he says. \u201CFor nearly a whole minute.\u201D",snake:"\u201CIn six hundred years,\u201D he says, \u201Cnobody has tried THAT.\u201D"};
 const LOSE2=["\u201CThe robot wins. It doesn\u2019t even look happy about it.\u201D","\u201CWe lost together. That is still the better way to lose.\u201D","\u201CSo many drones. Next time we save a berry.\u201D"];
 const LOSE=["\u201CYou play like someone who has opinions about dessert.\u201D","\u201CVery close. In the way that a moon is close to another moon.\u201D","\u201CAgain? I have time. I have mostly time.\u201D","\u201CThat was a move. It definitely was a move.\u201D"];
 function over(r){
@@ -25740,7 +25741,105 @@ const way=(()=>{
         else{const c=yours()&&s.ph==='draw';for(let i=2;i>=0;i--)card('?',CX(0,1)+i*1.6,CY-i*1.1,CZ,t,c&&!i?(Math.sin(t*6)>0?'#ffe07a':'#fff'):null);}}
       if(yours()&&s.ph==='draw')btn('draw',LV[di()].you>1?'DRAW TWO CARDS':'DRAW A CARD',72,178,80,'go');
       if(!s.over)T(LV[di()].you>1?'You draw two and keep one.':LV[di()].him>1?'He draws two and keeps one.':'One card each.',yours()&&s.ph==='draw'?158:8,188,'#8aa4c0',5);},
-    val:()=>END-Math.max(0,st.pos[0]),_card:card,_who:who,_sim:()=>({fresh,pull,worth,play,LV,TL,END,PLACE,get st(){return st;},set st(v){st=v;}})};})();
+    val:()=>END-Math.max(0,st.pos[0]),_shp:shp,_mark:mark,_COL:COL,_DK:DK,_card:card,_who:who,_sim:()=>({fresh,pull,worth,play,LV,TL,END,PLACE,get st(){return st;},set st(v){st=v;}})};})();
+// ═══ THE HUMMING STONES ═══   he taps out a tune on his crystals, you tap it back, and it grows by a note each time.
+// The tunes are the game's own (AU.TUNES): n = [Easy, Hard] notes used from the start of the melody (or from note `at`), up = semitones. Easy never needs more than four stones.
+const hum=(()=>{
+  const SONG=[{id:'argo',n:[5,9],w:"\u201CI had never heard that one before today,\u201D he says. \u201CIt came in with you.\u201D"},
+    {id:'riddle',n:[5,7],w:"\u201CThe big stone face outside taught me that. It won\u2019t tell me how it ends.\u201D"},
+    {id:'marsh',n:[6,8],w:"\u201CThat is the river,\u201D he says. \u201CI only wrote it down.\u201D"},
+    {id:'love',n:[5,7],w:"\u201CSomebody sings that next door. He thinks nobody is listening.\u201D"},
+    {id:'big',n:[7,9],up:12,w:"\u201CSomething very large stamped past, playing that. It seemed proud of itself.\u201D"},
+    {id:'mountain',n:[5,7],w:"\u201CThe mountain hums that one. You have to wait about a year between notes.\u201D"},
+    {id:'reef',n:[5,8],w:"\u201CThe fish sing that,\u201D he says. \u201CSlowly. With their mouths open.\u201D"},
+    {id:'sola',n:[0,7],at:9,w:"\u201CSomebody kind sang me that once, in the dark. I have kept it very carefully.\u201D"}];
+  const CS=['r','o','y','g','b'],LV=[{from:2,gap:.62},{from:3,gap:.5},{from:3,gap:.54}],SLIPS=3,FY=150;
+  const col=c=>way._COL[c],dk=c=>way._DK[c];
+  const SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11},pit=a=>{const m=/^([A-G])([#b]?)(\d)$/.exec(a);return SEMI[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12*(+m[3]+1);};
+  // the melody as [pitch, when, how long until the next one], in steps
+  const melody=id=>{const o=[];let p=0;for(const w of AU.TUNES[id].tr[0][1].split(/[\s|]+/)){if(!w)continue;const i=w.lastIndexOf('.'),n=+w.slice(i+1),a=w.slice(0,i);if(a==='r'){if(o.length)o[o.length-1][2]+=n;}else o.push([pit(a),p,n]);p+=n;}return {o,len:p};};
+  const setup=(g,lv)=>{const N=g.n[lv?1:0],a=g.at||0,m=melody(g.id),q=m.o.slice(a,a+N),ps=[...new Set(q.map(x=>x[0]))].sort((x,y)=>x-y),mean=q.reduce((x,y)=>x+y[2],0)/N;
+    return {g,ps,seq:q.map(x=>ps.indexOf(x[0])),gap:q.map(x=>Math.max(.27,Math.min(1.05,x[2]/mean*LV[lv].gap))),mel:m};};
+  let st;const cm=(c,x,y,q)=>{way._shp(c,x,y,q);ct.fillStyle=col(c);ct.fill();ct.strokeStyle='rgba(255,255,255,.85)';ct.lineWidth=.6;ct.stroke();};
+  const X=i=>{const n=st.ps.length;return n===5?27+i*38:n===4?34+i*46:42+i*60;},HT=i=>92-i*(44/Math.max(1,st.ps.length-1));                // low notes are tall
+  const ear=()=>di()===2&&st.canHear,canHear=()=>{try{return AU.on()&&!!AU.OPT.sfx;}catch(e){return false;}};
+  const tone=(i,d,v)=>{const m=st.ps[i]+(st.g.up||0),f=440*Math.pow(2,(m-69)/12);if(!AU.on())return;AU.n++;const q=AU.Q,t=AC.currentTime+.01;AU.INS.bells(q,q.sfx,f,t,d||.7,v||.17);AU.INS.box(q,q.sfx,f*2,t,.4,.035);};
+  const lit=(i,c)=>{st.glow[i]=1;st.bad=c?i:-1;for(let k=0;k<3;k++)st.fly.push({c:c?'x':CS[i],x:X(i)+R(13)-6,y:FY-HT(i)*.8-R(8),t:-k*.09,vx:R(9)-4});};
+  const hiss2=()=>{const p=st.sung;st.sung=null;try{if(AU.P&&p&&AU.P.id===p)AU.stop(.5);AU.hear(false);}catch(e){}};
+  // play a list of stones; hid = no lights and no hand, only the sound
+  const perform=(seq,gap,fn,hid)=>{st.pf={seq,gap,i:-1,t:.35,fn,hid};};
+  const listen=(txt)=>{s.turn='him';st.ph='listen';st.k=0;s.status=txt||(ear()?'He shuts his eyes and hums. Listen...':'Watch and listen...');wait(.45,()=>perform(st.seq.slice(0,st.n),st.gap,()=>{s.turn='you';st.ph='echo';s.status=st.n===1?'Your turn. Tap it back.':'Your turn. Tap the '+st.n+' notes back.';},ear()));};
+  const GOODY=['Yes! One more note this time.','That was it exactly. It gets longer now.','He nods along. There is more.','Right again! Here comes the next bit.'];
+  const finale=()=>{st.ph='tune';s.turn='him';s.status=st.g.w;const T0=AU.TUNES[st.g.id],dt=60/T0.st;st.tn={t:-.5,dt,len:st.mel.len*dt+.7,i:0,on:0};};
+  const sing=()=>{const id=st.g.id,had=G.tunes&&G.tunes[id];st.sung=id;try{if(AU.on()){AU.hear(true);AU.play(id,{once:1});}}catch(e){}if(!had&&G.tunes)delete G.tunes[id];};      // hearing it here doesn't unlock it on the Sound screen
+  const after=t=>{hiss2();st.tn=null;st.ph='after';s.turn='you';s.status=t||'Now make one up yourself, and he will try to copy it. Or finish here.';};
+  const slipped=i=>{st.slips++;st.ph='oops';s.turn='him';lit(i,1);S.err();const want=st.seq[st.k];
+    if(st.slips>=SLIPS){s.status='Three slips. The stones go quiet.';wait(1.7,()=>over('lose'));return;}
+    s.status=(st.slips===1?'Not that one. ':'Not that one either. ')+(SLIPS-st.slips===1?'One slip left. ':'')+'He plays it again.';
+    if(!ear())wait(.75,()=>{lit(want);tone(want);});wait(1.7,()=>listen());};
+  const copyIt=()=>{const q=st.mine.slice(),n=st.ps.length,lv=di();let bad=0;const miss=()=>{const j=1+R(q.length-1);const w=q[j];q[j]=w===0?1:w===n-1?n-2:w+(R(2)?1:-1);if(q[j]!==st.mine[j])bad=1;};
+    if(lv===0){miss();if(q.length>5)miss();}else if(lv===1&&R(2))miss();bad=q.some((v,j)=>v!==st.mine[j]);
+    st.ph='copy';s.turn='him';s.status='He listens to every note. Then he cracks his knuckles.';wait(1.3,()=>perform(q,q.map(()=>.46),()=>wait(.6,()=>{st.made++;after(bad?any(["\u201CExactly the same,\u201D he says proudly. It was not exactly the same.","\u201CI improved it,\u201D he says. He did not improve it.","\u201CThere,\u201D he says. One of those notes was his own idea."]):any(["Every single note. He looks as surprised as you do.","He got it all. \u201CI will keep that one,\u201D he says, and taps the side of his shell."]));})));};
+  // ── pictures ──
+  function crystal(i,x,h,g,t,hv,bad){const c=bad?'#ff6a5a':col(CS[i]),d=dk(CS[i]),w=11.5,y=FY,p=[[x-w,y],[x-w*.94,y-h*.72],[x-w*.2,y-h],[x+w*.8,y-h*.78],[x+w,y]];
+    if(g>0){const q=ct.createRadialGradient(x,y-h*.55,4,x,y-h*.55,h*.75);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');ct.save();ct.globalAlpha=.5*g;ct.fillStyle=q;ct.beginPath();ct.ellipse(x,y-h*.5,24,h*.72,0,0,7);ct.fill();ct.restore();}
+    // little ones round its foot
+    for(const [a,b,r] of [[-12,17,-.32],[12.5,13,.36]]){ct.save();ct.translate(x+a,y);ct.rotate(r);pf(d,[[-3.4,1],[-3,-b*.7],[0,-b],[3,-b*.66],[3.4,1]]);ct.globalAlpha=.35+.5*g;pf(c,[[-3.4,1],[-3,-b*.7],[0,-b],[0,1]]);ct.restore();}
+    pf(d,p);ct.save();ct.globalAlpha=.42+.58*g;pf(c,p);ct.restore();
+    pf('rgba(255,255,255,'+(.2+.35*g)+')',[[x-w,y],[x-w*.94,y-h*.72],[x-w*.2,y-h],[x-w*.34,y]]);pf('rgba(0,0,0,.24)',[[x+w*.34,y],[x+w*.3,y-h*.7],[x+w*.8,y-h*.78],[x+w,y]]);
+    ct.strokeStyle=hv?'#ffffff':'rgba(255,255,255,'+(.3+.6*g)+')';ct.lineWidth=hv?1.3:.7;ct.beginPath();p.forEach((q,k)=>k?ct.lineTo(q[0],q[1]):ct.moveTo(q[0],q[1]));ct.stroke();
+    way._mark(CS[i],x,y-15,5);}
+  function scene(t){ct.save();ct.beginPath();ct.rect(4,24,216,151);ct.clip();const g=ct.createLinearGradient(0,24,0,150);g.addColorStop(0,'#0d1626');g.addColorStop(.6,'#1b2f47');g.addColorStop(1,'#27475a');ct.fillStyle=g;ct.fillRect(4,24,216,151);
+    for(let i=0;i<11;i++){const x=8+i*21,h=10+(i*37)%23;pf('#152338',[[x-9,24],[x+9,24],[x+1,24+h]]);pf('#22384f',[[x-9,24],[x-2,24],[x+1,24+h]]);}
+    for(let i=0;i<9;i++){const x=(i*53)%212+6,h=14+(i*29)%26;pf('#1a2d44',[[x-13,142],[x-3,142-h],[x+4,142-h*.8],[x+14,142]]);}
+    for(let i=0;i<22;i++){const k=.35+.35*Math.sin(t*1.1+i*1.9);a33f(i%3?'#7fe0d0':'#b8a0ff',8+(i*71)%208,40+(i*43)%82,1,1,k);}
+    const dr=(t*.23)%1;a33f('#a8e8ff',204,40+dr*dr*96,.9,3,.7*(1-dr*.4));
+    // the table
+    pf('#4d4258',[[4,175],[4,150],[14,143],[210,143],[220,150],[220,175]]);pf('#6d6078',[[4,151],[14,143],[210,143],[220,151]]);a33f('#867892',4,150.4,216,1.2);for(let i=0;i<13;i++)a33f('#3a3146',8+i*17,156+(i*7)%13,7+(i*5)%6,1);
+    ct.restore();ct.strokeStyle='#5a7ba0';ct.lineWidth=1;ct.strokeRect(4,24,216,151);}
+  const hitS=(x,y)=>{if(y<34||y>172)return -1;for(let i=0;i<st.ps.length;i++)if(Math.abs(x-X(i))<=(st.ps.length>4?18.5:21))return i;return -1;};
+  const tapping=()=>s.turn==='you'&&!s.over&&!busy()&&!st.pf&&(st.ph==='echo'||st.ph==='make');
+  const won=()=>/^(tune|after|make|copy)$/.test(st.ph);
+  return {ask:'Your turn.',
+    start(){const lv=di(),d=rec(),pool=SONG.filter(g=>g.n[lv?1:0]&&g.id!==d.humLast);st=setup(any(pool),lv);d.humLast=st.g.id;Object.assign(st,{n:LV[lv].from,k:0,slips:0,again:1,glow:[0,0,0,0,0],bad:-1,fly:[],pf:null,tn:null,mine:[],made:0,ph:'intro',hand:null,canHear:canHear()});s.turn='him';s.status='He flexes all of his fingers, one at a time.';
+      if(lv===2&&!st.canHear){s.status='Sound effects are off, so the stones will light up this time.';wait(2.6,()=>listen());}
+      else if(lv===2){wait(1.1,()=>{s.status='First, every stone, low to high. After this they stay dark, so remember how they sound.';perform(st.ps.map((_,i)=>i),st.ps.map(()=>.75),()=>wait(1.3,()=>listen()));});}
+      else wait(1.4,()=>listen());},
+    ai(){},
+    tick(dt){for(let i=0;i<5;i++)st.glow[i]=Math.max(0,st.glow[i]-dt*2.1);for(const f of st.fly)f.t+=dt;st.fly=st.fly.filter(f=>f.t<1.5);
+      const p=st.pf;if(p){p.t-=dt;if(p.t<=0){p.i++;if(p.i>=p.seq.length){st.pf=null;p.fn();}else{const i=p.seq[p.i];tone(i,p.gap[p.i]);p.t+=p.gap[p.i]+(p.i===p.seq.length-1?.25:0);if(!p.hid)lit(i);else for(let k=0;k<2;k++)st.fly.push({c:'n',x:246-R(8),y:48-R(5),t:-k*.1,vx:-14-R(10)});}}}
+      // his hand slides from stone to stone
+      {const q=st.pf,go=q&&!q.hid?q.seq[Math.max(0,q.t<.17?Math.min(q.seq.length-1,q.i+1):q.i)]:-1,tx=go<0?232:X(go),ty=go<0?30:FY-HT(go)-2;if(!st.hand)st.hand=[tx,ty];const u=Math.min(1,dt*15);st.hand[0]+=(tx-st.hand[0])*u;st.hand[1]+=(ty-st.hand[1])*u;}
+      const n=st.tn;if(n){n.t+=dt;if(!n.on&&n.t>=0){n.on=1;sing();}while(n.i<st.mel.o.length&&n.t-.12>=st.mel.o[n.i][1]*n.dt){const m=st.mel.o[n.i][0];let j=st.ps.findIndex(v=>v%12===m%12);if(j<0){j=0;st.ps.forEach((v,k)=>{if(Math.abs(v-m)<Math.abs(st.ps[j]-m))j=k;});}lit(j);n.i++;}if(n.t>n.len)after();}},
+    click(x,y){
+      if(st.ph==='tune'){if(inB(B.skip,x,y)){S.ui();after();}return;}
+      if(!yours()||st.pf)return;
+      if(st.ph==='after'){if(inB(B.teach,x,y)){S.ui();st.ph='make';st.mine=[];s.status='Make up a tune on the crystals. Three notes at least, eight at most.';}else if(inB(B.fin,x,y)){S.ui();over('win');}return;}
+      if(st.ph==='make'){if(inB(B.playit,x,y)){S.ui();copyIt();return;}if(inB(B.redo,x,y)){S.ui();st.mine=[];return;}}
+      if(st.ph==='echo'&&inB(B.again1,x,y)){S.ui();st.again--;listen('Once more, then. Listen...');return;}
+      const i=hitS(x,y);if(i<0)return;
+      if(st.ph==='make'){if(st.mine.length>=8)return;tone(i);lit(i);st.mine.push(i);if(st.mine.length>=8)wait(.7,copyIt);return;}
+      if(st.ph!=='echo')return;tone(i);if(i!==st.seq[st.k]){slipped(i);return;}lit(i);st.k++;
+      if(st.k<st.n){s.status=(st.n-st.k)+(st.n-st.k===1?' note':' notes')+' to go.';return;}
+      s.turn='him';st.ph='ok';if(st.n>=st.seq.length){s.status='That is the whole thing! The cave has heard it too...';wait(1.5,finale);return;}
+      s.status=any(GOODY);st.n++;st.again=1;wait(1.35,()=>listen());},
+    draw(t){scene(t);const can=tapping(),hv=can&&!TOUCH?hitS(M[0],M[1]):-1,N=st.ps.length;
+      for(let i=0;i<N;i++)crystal(i,X(i),HT(i)+Math.sin(t*1.4+i)*.6,st.glow[i],t,hv===i,st.bad===i&&st.glow[i]>0);
+      GAMES.stones._art('h',209,165-Math.max(0,...st.glow)*4,1,t);                                           // Rose, who is helping
+      for(const f of st.fly){if(f.t<0)continue;const a=1-f.t/1.5,x=f.x+f.vx*f.t+Math.sin(f.t*5+f.x)*2,y=f.y-f.t*19;ct.save();ct.globalAlpha=a;if(f.c==='n'){T('\u266A',x,y+f.t*24,'#bff5e6',9);}else if(f.c==='x'){T('?',x,y,'#ff9a8a',8);}else cm(f.c,x,y,2.8);ct.restore();}
+      if(st.pf&&!st.pf.hid&&!s.over)arm(st.hand[0],st.hand[1],1);
+      // the tune so far, along the bottom of the table
+      const mk=st.ph==='make'||st.ph==='copy'||(st.ph==='after'&&st.made),L=mk?8:st.seq.length,w=Math.min(13,150/L),x0=112-(L-1)*w/2;
+      if(st.ph!=='intro')for(let j=0;j<L;j++){const x=x0+j*w,y=166,done=mk?j<st.mine.length:won()||j<(st.ph==='ok'?Math.min(st.k,L):st.k)&&/echo|ok|oops/.test(st.ph);if(done)cm(CS[mk?st.mine[j]:st.seq[j]],x,y,3.5);else dot(x,y,j<st.n||mk?2.3:1.1,j<st.n||mk?'#c8bcd8':'#7a6d88');}
+      if(!won())for(let i=0;i<SLIPS;i++){const x=16+i*11,y=33,on=i<SLIPS-st.slips;if(on)a33ell('#ffd86a',x,y,5,5,.22);a33f('#6a5a44',x-2.4,y-4.4,4.8,1.2);a33ell(on?'#ffe89a':'#3a4250',x,y,2.7,3.4);if(on)a33ell('#ffffff',x-.7,y-.6,.9,1.3,.8);}
+      if(st.ph==='tune')btn('skip','KEEP GOING',72,178,80,'go');
+      else if(st.ph==='after'&&yours()){btn('teach',st.made?'TEACH HIM ANOTHER':'TEACH HIM A TUNE',12,178,104,'go');btn('fin','FINISH',124,178,60,'go');}
+      else if(st.ph==='make'&&yours()){if(st.mine.length>=3)btn('playit','LET HIM TRY',12,178,84,'go');if(st.mine.length)btn('redo','START OVER',104,178,70);}
+      else if(st.ph==='echo'&&yours()){if(st.again>0)btn('again1','HEAR IT AGAIN',72,178,80);}
+    },
+    label:()=>won()?(st.ph==='make'?'YOUR TUNE':st.ph==='copy'?'HIS TURN':'YOU GOT IT!'):st.ph==='listen'||st.ph==='intro'?'LISTEN':st.ph==='ok'?'YES!':st.ph==='oops'?'OOPS':null,
+    quit(){const w=won()&&!s.over;hiss2();if(w)over('win');},
+    val:()=>st.slips,_crystal:(i,x,h,g,t)=>crystal(i,x,h,g,t),_st:()=>st,_SONG:SONG,_setup:setup,_X:X};})();
 // ═══ FOUR IN A ROW ═══
 const four=(()=>{const X=36,Y=46,C=20,W=7,H=6;let b;
   const at=(r,c)=>b[r*W+c],free=(q,c)=>{for(let r=H-1;r>=0;r--)if(!q[r*W+c])return r;return -1;};
@@ -25873,9 +25972,10 @@ const snake=(()=>{const X=46,Y=36,C=16.5;let sn,hs;
       hs.forEach((p,i)=>{const [x,y]=at(p,'herd',i);if(yours()&&!me())ring(x,y,7.4,s.sel===i?'#ffe07a':'rgba(159,204,255,.55)',s.sel===i?1.8:1);horseAt(x,y,1.05,t,i);});const [x,y]=at(sn,'snake');if(yours()&&me())ring(x,y,7.6,'#9fccff',1.2);snakeAt(x,y,1,t);
       T(me()?'GET TO THIS ROW':'KEEP THE SNAKE OFF THE BOTTOM ROW',X+C*4,31.5,'#ffe89a',6.4,'center');},
     val:()=>s.turns||0,_sim:()=>({bestS,bestH,sm,hm,sn,hs,xy})};})();
-const GAMES={stones,way,four,dice,mancala,dots,reversi,snake};
+const GAMES={stones,way,four,dice,mancala,dots,reversi,snake,hum};
 // ── little pictures for the how-to-play pages ──
 const PIC={
+ hum(x,y,t){const Q=[0,2,1,3],n=Math.floor(t*1.7)%7,on=n<4?Q[n]:-1;ct.save();ct.translate(x+2,y+82);ct.scale(.74,.74);ct.translate(0,-150);for(let i=0;i<4;i++)GAMES.hum._crystal(i,17+i*29,84-i*14,on===i?1-((t*1.7)%1)*.7:0,t);ct.restore();a33f('#6d6078',x,y+82,92,4);if(on>=0)T('\u266A',x+11+on*21.5,y+14+on*10-((t*1.7)%1)*6,'#fff0b0',9);T(n<4?'he plays it...':'...you play it back',x+46,y+98,'#8fffb0',6,'center');},
  way(x,y,t){const C=GAMES.way._card;C('b',x+5,y+3,1.1,t);C('g2',x+36,y+3,1.1,t);C('L1',x+64,y+3,1.1,t);T('next',x+18,y+43,'#8fffb0',5.4,'center');T('second',x+49,y+43,'#8fffb0',5.4,'center');T('go there',x+78,y+43,'#8fffb0',5.4,'center');const K=['#FFD24A','#4AA8FF','#E8504A','#4FD06A','#B27CF2','#F5923A','#FFD24A'];K.forEach((c,i)=>{a33f('#0a0e14',x+3+i*12.6,y+61,12,12);a33f(c,x+3.7+i*12.6,y+61.7,10.6,10.6);});const u=(t*.6)%2.2,k=Math.min(4,u*2.8),j=Math.abs(Math.sin(k*Math.PI))*5,im=GAMES.stones._im('ps');if(im.width)ct.drawImage(im,x+1+k*12.6,y+50-j,15,18);GAMES.stones._drn(x+14,y+88,1.3,t,0);T('miss a turn',x+26,y+90,'#ff9a8a',5.6);},
  stones(x,y,t){const C=GAMES.stones._card;['y','b','r','g'].forEach((k,i)=>C(k,x+1+i*23,y+1,.88,t));[['s','any color'],['z','zaps'],['h','carries'],['x','watch out!']].forEach(([k,l],i)=>{C(k,x+1+i*23,y+41,.88,t);});T('friends',x+46,y+35,'#8fffb0',6,'center');T('any',x+11,y+75,'#8fffb0',5,'center');T('zaps',x+34,y+75,'#8fffb0',5,'center');T('carries',x+57,y+75,'#8fffb0',5,'center');T('uh-oh',x+80,y+75,'#ff9a8a',5,'center');for(let i=0;i<4;i++)GAMES.stones._drn(x+16+i*20,y+88+(i===3?-Math.abs(Math.sin(t*2))*5:0),1.3,t,i);T('4 in one place: you lose',x+46,y+101,'#ff9a8a',5.6,'center');},
  checkers(x,y,t){for(let r=0;r<4;r++)for(let c=0;c<4;c++)a33f((r+c)%2?'#4f4463':'#c9b98f',x+4+c*20,y+4+r*20,20,20);const u=(t*.5)%1.6,k=Math.min(1,u/.9),j=Math.sin(k*Math.PI)*8;if(k<.6)shell(x+54,y+34,-1,1.15);shell(x+34+k*40,y+54-k*40-j,1,1.15);T('jump!',x+44,y+96,'#8fffb0',7,'center');},
@@ -25887,23 +25987,26 @@ const PIC={
  snake(x,y,t){for(let r=0;r<5;r++)for(let c=0;c<5;c++)a33f((r+c)%2?'#4f4463':'#b9aa84',x+4+c*17,y+2+r*17,17,17);horseAt(x+30,y+28,1.1,t,0);horseAt(x+64,y+28,1.1,t,1);snakeAt(x+46,y+62,1.1,t);for(const [a,b] of [[30,45],[64,45],[30,79],[64,79]])dot(x+a,y+b,2.6,'#7dff9a');T('the snake goes anywhere',x+46,y+98,'#8fffb0',6,'center');}
 };
 // ── screens ──
+// two screens of six (v2.40). `pgN` is the one showing; it follows whatever was last played.
+let pgN=0;const PER=6,pages=()=>Math.ceil(LIST.length/PER);
 function menu(t){                                                            // what shall we play?
   B={};a33f('rgba(4,8,14,.88)',0,0,320,200);box(26,18,268,174,'#1b2330','#5a7ba0');T('WHAT SHALL WE PLAY?',160,33,'#ffe89a',9,'center');
-  const d=rec(),k=LIST.findIndex((g,i)=>!open(i));T('The dweller wiggles his fingers over a pile of old boards.',36,44,'#cfe6ff',5.6);['EASY','HARD','V V HARD'].forEach((q,i)=>T(q,236+i*17,48.6,'#8aa4c0',3.7,'center'));
-  LIST.forEach((g,i)=>{const y=50.4+i*13.2,o=open(i),h=!TOUCH&&o&&inB([36,y,248,12],M[0],M[1]);box(36,y,248,12,h?'#33506e':o?'#233246':'#161c26',o?'#5a7ba0':'#2a3442');T(o?g.n:'???',44,y+8.6,o?'#dfe9f4':'#5a6a7c',7.4);
-    if(d.won[g.id])for(let q=0;q<3;q++)twlMedal(236+q*17,y+7.2,.66,md()[g.id][q]);
-    else T(o?(d.lost[g.id]?'not beaten yet':'NEW'):i===k?(d.lost[LIST[i-1].id]?'win, or keep trying,':(LIST[i-1].id==='stones'?'win at ':'beat him at ')+LIST[i-1].n)+(d.lost[LIST[i-1].id]?' to open':''):'',276,y+8.5,d.won[g.id]?'#ffe07a':o?'#8fffb0':'#6a7a8c',5.9,'right');if(o)B[g.id]=[36,y,248,12];});
-  btn('leave','NOT RIGHT NOW',114,171,92);
+  const d=rec(),k=LIST.findIndex((g,i)=>!open(i)),P=pages();pgN=Math.max(0,Math.min(P-1,pgN));T(pgN?'He reaches further down the pile. Something down there hums.':'The dweller wiggles his fingers over a pile of old boards.',36,45,'#cfe6ff',5.6);['EASY','HARD','V V HARD'].forEach((q,i)=>T(q,236+i*17,52,'#8aa4c0',3.7,'center'));
+  LIST.slice(pgN*PER,pgN*PER+PER).forEach((g,r)=>{const i=pgN*PER+r,y=55+r*18.2,o=open(i),h=!TOUCH&&o&&inB([36,y,248,15.6],M[0],M[1]);box(36,y,248,15.6,h?'#33506e':o?'#233246':'#161c26',o?'#5a7ba0':'#2a3442');T(o?g.n:'???',44,y+10.6,o?'#dfe9f4':'#5a6a7c',7.8);
+    if(d.won[g.id])for(let q=0;q<3;q++)twlMedal(236+q*17,y+9.2,.76,md()[g.id][q]);
+    else T(o?(d.lost[g.id]?'not beaten yet':'NEW'):i===k?(d.lost[LIST[i-1].id]?'win, or keep trying,':(LIST[i-1].id==='stones'?'win at ':'beat him at ')+LIST[i-1].n)+(d.lost[LIST[i-1].id]?' to open':''):'',276,y+10.3,o?'#8fffb0':'#6a7a8c',5.9,'right');if(o)B[g.id]=[36,y,248,15.6];});
+  btn('leave','NOT RIGHT NOW',114,170,92);if(pgN)btn('prev','\u25C0 BACK',36,170,62);if(pgN<P-1){const nw=LIST.some((g,i)=>i>=pgN*PER+PER&&open(i)&&!d.won[g.id]&&!d.lost[g.id]);btn('more','MORE \u25B6',222,170,62,nw?'go':'');if(nw)T('NEW!',253,167.6,'#8fffb0',5,'center');}
+  for(let i=0;i<P;i++)dot(160+(i-(P-1)/2)*8,166,1.7,i===pgN?'#ffe89a':'#46586e');
 }
-function menuClick(x,y){for(const k in B)if(inB(B[k],x,y)){if(k==='leave'){G.a33_confirm=false;S.ui();msg("The dweller nods, unbothered, and settles back to wait. The boards stay out, just in case.");}else{S.paper();G.a33_confirm=false;page(k,false);}return;}}
-function page(id,back){if(!back)G.ck={active:true,dw:true};G.ck.page=id;G.ck.back=back;msg(back?"":id==='way'?"“I made this one after a long walk,” says the dweller. “It was four hundred years ago. My feet are still thinking about it.”":id==='stones'?"The dweller painted this one himself. “It came to me in a dream,” he says. “You were in it. You were taller.”":"The dweller waits while you read the rules. He's good at waiting.");}
+function menuClick(x,y){for(const k in B)if(inB(B[k],x,y)){if(k==='more'||k==='prev'){S.paper();pgN+=k==='more'?1:-1;return;}if(k==='leave'){G.a33_confirm=false;S.ui();msg("The dweller nods, unbothered, and settles back to wait. The boards stay out, just in case.");}else{S.paper();G.a33_confirm=false;page(k,false);}return;}}
+function page(id,back){pgN=Math.floor(LIST.findIndex(g=>g.id===id)/PER);if(!back)G.ck={active:true,dw:true};G.ck.page=id;G.ck.back=back;msg(back?"":id==='hum'?"“These grew here by themselves,” says the dweller. “It took nine thousand years before one of them was in tune.”":id==='way'?"“I made this one after a long walk,” says the dweller. “It was four hundred years ago. My feet are still thinking about it.”":id==='stones'?"The dweller painted this one himself. “It came to me in a dream,” he says. “You were in it. You were taller.”":"The dweller waits while you read the rules. He's good at waiting.");}
 function drawPage(t){
   const id=G.ck.page,g=byId(id);B={};a33f('rgba(4,8,14,.94)',0,0,320,200);box(6,14,308,182,'#141c28','#5a7ba0');T('HOW TO PLAY: '+g.n.toUpperCase(),160,27,'#ffe89a',9,'center');
   const n=g.how.reduce((a,h)=>a+h[1].length,0),z=n>620?5.5:n>430?6:6.4,lh=n>620?6.05:n>430?7.2:7.8;let y=39;for(const [h,x] of g.how){T(h,14,y,'#55FFFF',6.8);y=wrap(x,14,y+lh,196,'#eef4fa',z,lh)+lh+3.4;}
   box(214,36,94,106,'#0e141e','#39506a');PIC[id](215,38,t);
   {const lv=di();if(!G.ck.back){const bt=(i,x,y,w)=>{const on=i===lv;box(x,y,w,12.6,on?['#2f6a34','#8a6a1c','#8a2f24'][i]:'#1b2532',on?['#8fe08a','#ffd860','#ff9a80'][i]:'#3f5670');T(DN[i],x+w/2,y+9,on?'#ffffff':'#8aa4c0',6.4,'center');B['di'+i]=[x,y,w,12.6];};bt(0,214,144,46);bt(1,262,144,46);bt(2,214,159,94);}
    else T(DN[lv],261,154,['#8fe08a','#ffd860','#ff9a80'][lv],7.5,'center');
-   const m2=md()[id][lv];twlMedal(100,185,.8,m2);T(id==='snake'?'GOLD: snake in 10 turns, herd in 19':id==='stones'?'GOLD: 3 or fewer drones left':id==='way'?'GOLD: win by 60 squares or more':mline(id),110,187.4,'#ffe89a',5);}
+   const m2=md()[id][lv];twlMedal(100,185,.8,m2);T(id==='snake'?'GOLD: snake in 10 turns, herd in 19':id==='stones'?'GOLD: 3 or fewer drones left':id==='way'?'GOLD: win by 60 squares or more':id==='hum'?'GOLD: no slips at all':mline(id),110,187.4,'#ffe89a',5);}
   if(G.ck.back)btn('play','BACK TO THE GAME',214,176,94,'go');
   else if(id==='snake'){btn('snake','SNAKE',214,176,38,'go');btn('herd','LANDHORSES',255,176,53,'go');btn('games','OTHER GAMES',14,176,76);}
   else{btn('play','START PLAYING',214,176,94,'go');btn('games','OTHER GAMES',14,176,76);}
@@ -25921,7 +26024,7 @@ function drawGame(t){
   if(s.over){T(s.over==='win'?(s.id==='stones'?'YOU BOTH WIN!':'YOU WIN!'):s.over==='tie'?'A TIE!':s.id==='stones'?'ROBOT WINS.':'HE WINS.',px,68,s.over==='win'?'#8fffb0':s.over==='tie'?'#ffe89a':'#ffb6ae',9);let y=wrap(s.line,px,79,pw,'#dfe9f4');if(s.md){result(s.md,px+9,y+23);y+=31;}
     if(s.fresh)wrap('He pulls out another board: '+s.fresh.n.toUpperCase()+'!',px,y+12,pw,'#ffe07a');else if(s.over==='win'&&LIST.every(q=>rec().won[q.id]))wrap('You have beaten him at every game he owns. He bows. It takes a while.',px,y+12,pw,'#ffe07a');
     btn('again',s.id==='snake'?'AGAIN':'PLAY AGAIN',12,178,66,'go');if(s.fresh)btn('next','TRY THE NEW ONE',84,178,96,'go');btn('games','OTHER GAMES',s.fresh?186:84,178,72);btn('leave','LEAVE',s.fresh?264:162,178,44);
-  }else{T(s.turn==='you'?'YOUR TURN':'HIS TURN',px,68,s.turn==='you'?'#9fccff':'#ffb6ae',8);wrap(s.status||'',px,79,pw,'#dfe9f4');btn('rules','RULES',224,160,40);btn('leave','LEAVE',270,160,40);}
+  }else{T(s.G.label&&s.G.label()||(s.turn==='you'?'YOUR TURN':'HIS TURN'),px,68,s.id==='hum'&&/^(tune|ok)$/.test(s.G._st().ph)?'#8fffb0':s.turn==='you'?'#9fccff':'#ffb6ae',8);wrap(s.status||'',px,79,pw,'#dfe9f4');btn('rules','RULES',224,160,40);btn('leave','LEAVE',270,160,40);}
 }
 function draw(t){if(G.ck.page)drawPage(t);else if(s)drawGame(t);}
 function tick(dt){
@@ -25934,13 +26037,13 @@ const leave=()=>{s=null;ckExit();S.ui();msg("The dweller packs the pieces away, 
 function click(x,y){
   const hit=k=>inB(B[k],x,y);
   if(G.ck.page){const id=G.ck.page;if(hit('games')){S.paper();G.ck.active=false;G.ck=null;a33OpenConfirm();return;}for(let i=0;i<3;i++)if(!G.ck.back&&hit('di'+i)){S.ui();rec().di=i;return;}if(hit('play')){S.ui();if(G.ck.back){G.ck.page=null;return;}begin(id);return;}if(hit('snake')||hit('herd')){S.ui();begin('snake',hit('snake')?'snake':'herd');}return;}
-  if(!s)return;if(hit('leave')){leave();return;}
+  if(!s)return;if(hit('leave')){if(s.G.quit)s.G.quit();leave();return;}
   if(s.over){if(hit('again')){S.ui();begin(s.id,s.side);}else if(hit('next')){const id=s.fresh.id;S.paper();s=null;page(id,false);}else if(hit('games')){S.paper();s=null;G.ck.active=false;G.ck=null;a33OpenConfirm();}return;}
   if(hit('rules')){S.paper();page(s.id,true);return;}
   s.G.click(x,y);
 }
 cv.addEventListener('mousemove',e=>{if(G.room!=='area33')return;const r=cv.getBoundingClientRect();M=[(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*200/r.height];});
-return {di,md,give,result,DN,MED,LIST,menu,menuClick,page,draw,tick,click,begin,open,rec,GAMES,get s(){return s;},get B(){return B;},_set:o=>{s=o;},_win:()=>{s.q=[];s.arm=null;over('win');}};
+return {di,md,give,result,DN,MED,LIST,menu,menuClick,page,draw,tick,click,begin,open,rec,GAMES,hush:()=>!!(s&&s.id==='hum'&&G.ck&&G.ck.active),get s(){return s;},get B(){return B;},_set:o=>{s=o;},_win:()=>{s.q=[];s.arm=null;over('win');}};
 })();
 
 function initArea31(fromDir){visitArea('31');
