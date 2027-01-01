@@ -253,7 +253,7 @@ function tx(s,x,y,col,sz){ct.fillStyle=col;ct.font='bold '+(sz||9)+'px monospace
 // ═══════════════════════════════════════════════════════════════════
 //  SHARED GAME SYSTEMS — every area uses these; do not re-implement per area
 // ═══════════════════════════════════════════════════════════════════
-const VERSION='v2.53';
+const VERSION='v2.54';
 // HUD bar — one look everywhere: score left, area name centred, build tag right.
 function hud(title){
   GM.title=title;                                    // what a saved game is called
@@ -19343,7 +19343,7 @@ const HAZ3L_REACTIVATION_SEQ = {
 
 const HAZ3L_REACTIVATION_HANDLER = {
   onStart(cs){
-    msg("Something shifts deep inside the chassis. The diagnostic screen flickers — black, then green.");
+    msg("Something shifts deep inside the chassis. The diagnostic screen flickers — black, then green. You take a few steps back to give her some room.");
   },
   onRow(row, T, cs){
     // Anchor positions for bubbles
@@ -19417,6 +19417,7 @@ const HAZ3L_REACTIVATION_HANDLER = {
     }
   },
   tick(T, cs, dt){
+    if(!G.pen.walking)G.pen.dir=G.pen.x<144?'right':'left';      // watching her
     // Stand-up (2.0-4.0): legs lerp horizontal->vertical, body bobs up
     if (T >= 2.0 && T < 4.0) {
       cs.standT = Math.min(1, (T-2.0)/2.0);
@@ -19471,6 +19472,7 @@ function triggerHaz3lReactivation(){
   if(G.a5_flags&&G.a5_flags.haz3lActive)return;
   G.pen.walking=false;G.pen.tx=G.pen.x;G.pen.ty=G.pen.y;G.walkRoute=null;G.pendingAction=null;
   runSequence(HAZ3L_REACTIVATION_SEQ, HAZ3L_REACTIVATION_HANDLER);
+  {const p=G.pen;if(p.x>96&&p.x<190){const c=solidClamp(p.x<144?94:188,164);p.tx=c.x;p.ty=c.y;p.walking=true;p.stuckT=0;p.cornerWP=null;}}
 }
 
 // ═══════════════════════════════════════════════════════════
